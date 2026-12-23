@@ -84,6 +84,7 @@ def page(message: str = "") -> str:
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="squared">
+<div class="tools corner"><button data-switch hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path class="moon" d="M20 14.2A8.3 8.3 0 1 1 9.8 4a6.6 6.6 0 0 0 10.2 10.2z"/><path class="sun" d="M8 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0M12 2.5v1.8M12 19.7v1.8M2.5 12h1.8M19.7 12h1.8M5.3 5.3l1.2 1.2M17.5 17.5l1.2 1.2M5.3 18.7l1.2-1.2M17.5 6.5l1.2-1.2"/></svg><span>Dark mode</span></button></div>
 <div class="signin">
 <main>
 <h1><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13.5l5 5L20.5 5"/></svg>Research Radar</h1>

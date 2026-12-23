@@ -1,6 +1,8 @@
-"""The public results page in docs/: writes its numbers (data.js), its charts (charts.js) and the pictures at the top of the README."""
+"""The public results page in docs/: writes its numbers (data.js), its charts and architecture drawing (charts.js, machine.js) and the pictures at the top of the README."""
 import json
+import re
 import textwrap
+from collections import Counter
 from html import escape
 from pathlib import Path
 
@@ -21,10 +23,13 @@ def _test(result: dict) -> dict:
 
 def _week(docs: dict, name: str) -> dict:
     week = docs[f"{name}/week.json"]
-    papers, studies = [], []
+    papers, studies, reads, codes = [], [], Counter(), Counter()
     for s in week["streams"]:
         for p in s["papers"] + s["earlier"]:
-            build = docs[f"{name}/papers/{p['arxiv_id']}.json"].get("build") or {}
+            paper = docs[f"{name}/papers/{p['arxiv_id']}.json"]
+            build = paper.get("build") or {}
+            reads[paper.get("analysis_by") or ""] += 1
+            codes[build.get("by") or ""] += 1
             if build.get("result"):
                 papers.append({"id": p["arxiv_id"], "field": s["id"], "place": p["place"], "title": p["title"], "says": p["headline"] or p["title"],
                                "url": p["links"].get("abs", ""), "venue": p["venue"] or ("arXiv" if "arxiv.org" in p["links"].get("abs", "") else ""), **_test(build["result"])})
@@ -34,7 +39,9 @@ def _week(docs: dict, name: str) -> dict:
                 studies.append({"id": g["slug"], "field": s["id"], "title": g["title"], "says": g["question"], "from": [x["arxiv_id"] for x in g["from"]], **_test(study["result"])})
     fields = [{"id": s["id"], "name": s["name"], "papers": s["considered"], "finalists": s["finalists"], "picks": len(s["papers"]),
                "sources": [{"name": x["name"].split(":")[0], "found": x["found"]} for x in s["sources"]]} for s in week["streams"]]
-    return {"week": name, "from": week["from"], "to": week["to"], "fields": fields, "papers": papers, "studies": studies}
+    return {"week": name, "from": week["from"], "to": week["to"], "fields": fields, "papers": papers, "studies": studies,
+            # "Snowflake Cortex (claude-...)" ran by itself; a name without brackets was handed in
+            "models": {k: max(c, key=lambda by: ("(" in by, bool(by), c[by]), default="") for k, c in (("reads", reads), ("codes", codes))}}
 
 
 def _picture(week: dict, c: dict) -> str:
@@ -69,8 +76,9 @@ def write(docs: dict, out: Path = ROOT / "docs") -> int:
     data = {"weeks": weeks, "workers": json.loads((ROOT / "web" / "bench.json").read_text("utf-8"))}
     text = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     (out / "data.js").write_text(f"window.RADAR={text};\n", encoding="utf-8", newline="\n")
-    charts = (ROOT / "web" / "charts.js").read_text("utf-8").replace("\nexport function ", "\nfunction ")
-    (out / "charts.js").write_text("// Copied from web/charts.js by radar/showcase.py. Change it there.\n" + charts, encoding="utf-8", newline="\n")
+    for name in ("charts.js", "machine.js"):  # the same code as on the site, as plain scripts
+        code = re.sub(r"^import .*\n", "", (ROOT / "web" / name).read_text("utf-8"), flags=re.M).replace("\nexport function ", "\nfunction ")
+        (out / name).write_text(f"// Copied from web/{name} by radar/showcase.py. Change it there.\n{code}", encoding="utf-8", newline="\n")
     for mode, c in INK.items():
         (out / f"results-{mode}.svg").write_text(_picture(weeks[0], c), encoding="utf-8", newline="\n")
     return len(weeks)

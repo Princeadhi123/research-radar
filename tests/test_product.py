@@ -258,7 +258,7 @@ def test_the_page_about_the_site_tells_the_truth():
     from radar import jury, pipeline
     from radar.config import ROOT, Settings
     from radar.db import Job
-    page, compose = (ROOT / "web" / "how.js").read_text("utf-8"), (ROOT / "docker-compose.yml").read_text("utf-8")
+    page, compose = "".join((ROOT / "web" / f).read_text("utf-8") for f in ("how.js", "machine.js")), (ROOT / "docker-compose.yml").read_text("utf-8")
     facts = [(jury.ROUNDS == 5, "compared five times"), (len(pipeline.SEEDS) == 9, "Four runs, each with another random start. If they disagree, five more."),
              (pipeline.write_and_run.__defaults__ == (3,), "It has three tries."), (Job.__table__.c.max_attempts.default.arg == 4, "tried up to four times"),
              ((Settings().sandbox_timeout, Settings().sandbox_memory) == (180, "2g"), "2 GB of memory and three minutes"), (Settings().schedule_utc.startswith("TUE"), "every Tuesday"),
@@ -453,6 +453,9 @@ def test_a_site_with_a_password_shows_nothing_before_sign_in(locked, monkeypatch
     for path in ("/", "/index.html", "/app.js", "/bench.json", "/login/../app.js", "//app.js"):
         assert locked.get(path, follow_redirects=False).status_code in (303, 404), path
     assert "form-action 'self'" in locked.get("/login").headers["content-security-policy"]
+    from radar.config import ROOT
+    switch = re.search(r"<button data-switch.*?</button>", locked.get("/login").text).group(0)
+    assert switch in (ROOT / "web" / "index.html").read_text("utf-8")   # the same light and dark button before and after signing in
     for path in ["/api/health"] + ["/" + f for f in re.findall(r'(?:href|src)="([^"]+)"', locked.get("/login").text)]:   # what the login page needs
         r = locked.get(path, follow_redirects=False)
         assert r.status_code == 200 and r.headers["cache-control"] == "no-cache", path
@@ -582,14 +585,16 @@ def test_the_public_page_shows_every_finished_test(tmp_path):
     stream = {"id": "general", "name": "General AI", "considered": 9, "finalists": 2, "sources": [{"name": "arXiv: all", "found": 9}], "papers": [paper, {**paper, "arxiv_id": "2"}],
               "earlier": [], "gaps": [{"slug": "g", "title": "G", "question": "Q?", "from": [{"arxiv_id": "1"}]}]}
     docs = {"index.json": {"weeks": [{"week": "2026-W51"}]}, "2026-W51/week.json": {"from": "2026-12-14", "to": "2026-12-20", "streams": [stream]},
-            "2026-W51/papers/1.json": {"build": {"result": result}}, "2026-W51/papers/2.json": {"build": None}, "2026-W51/gaps/g.json": {"study": {"result": result}}}
+            "2026-W51/papers/1.json": {"analysis_by": "Reader", "build": {"result": result, "by": "Coder"}}, "2026-W51/papers/2.json": {"build": None}, "2026-W51/gaps/g.json": {"study": {"result": result}}}
     assert showcase.write(docs, tmp_path) == 1
     data = (tmp_path / "data.js").read_text("utf-8")
     week = json.loads(data.removeprefix("window.RADAR=").removesuffix(";\n"))["weeks"][0]
     assert [p["id"] for p in week["papers"]] == ["1"] and week["studies"][0]["from"] == ["1"] and "</script" not in data
     assert "A &lt; B" in (tmp_path / "results-dark.svg").read_text("utf-8") and "1 of 2 parts agree" in (tmp_path / "results-light.svg").read_text("utf-8")
-    assert "export " not in (tmp_path / "charts.js").read_text("utf-8")
-    assert (ROOT / "docs" / "charts.js").read_text("utf-8") == (tmp_path / "charts.js").read_text("utf-8"), "run: python -m radar.cli page"
+    assert week["models"] == {"reads": "Reader", "codes": "Coder"}
+    for name in ("charts.js", "machine.js"):
+        copy = (tmp_path / name).read_text("utf-8")
+        assert not re.search(r"^(export|import) ", copy, re.M) and (ROOT / "docs" / name).read_text("utf-8") == copy, "run: python -m radar.cli page"
 
 
 def test_an_empty_setting_means_the_default(monkeypatch):

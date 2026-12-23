@@ -33,7 +33,7 @@ header.squared{border-bottom:1px solid var(--line)}header .in>*{background:var(-
 .list button{display:grid;grid-template-columns:26px minmax(0,1fr);gap:4px 14px;width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;padding:12px 12px 12px 10px;cursor:pointer}
 .list button:hover{background:var(--wash)}.list [aria-pressed=true]{background:var(--wash);box-shadow:inset 4px 0 var(--pen)}
 .list strong{font:600 17px/1.3 var(--head)}.list small{grid-column:2;font-size:14px;color:var(--soft)}
-.sheet{border:1px solid var(--line);padding:clamp(18px,2.4vw,30px);scroll-margin-top:12px;position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;background:var(--page)}
+.sheet{border:1px solid var(--line);padding:clamp(18px,2.4vw,30px);scroll-margin-top:12px;background:var(--page)}.look>div{position:sticky;top:16px}
 .sheet>h3{font-size:clamp(21px,2vw,26px)}.sheet .meta{font-size:15px;color:var(--soft);margin:8px 0 18px}.sheet .why{margin:8px 0 18px}
 .parts{list-style:none;margin:0 0 20px;padding:0}.parts li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:12px;padding:10px 0;border-top:1px solid var(--line)}.parts .mark{width:20px;height:20px;margin-top:2px}.parts span{display:block;color:var(--soft);font-size:15px}
 .runs{display:flex;flex-wrap:wrap;align-items:center;gap:3px;margin:0 0 22px;font-size:15px}.runs .mark{width:19px;height:19px}.runs b{font-weight:600;margin-right:8px}.runs em{font-style:normal;color:var(--soft);margin-left:8px}
@@ -48,7 +48,19 @@ figure.chart{margin:0}.chart figcaption{font:600 16px/1.35 var(--ui);margin-bott
 .stop{display:grid;place-items:center;width:68px;height:68px;border:2.5px solid var(--pen);border-radius:50%;background:var(--page);position:relative;z-index:1;margin-bottom:14px}.stop svg{width:33px;fill:none;stroke:var(--pen);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 .route li:not(:last-child)::before{content:"";position:absolute;left:68px;right:0;top:33px;border-top:2.5px solid var(--pen)}.route p{font-size:15.5px;margin-top:6px}.route p+p{color:var(--soft);font-size:15px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:26px 40px}.grid p{margin-top:6px}ul.plain{margin:0;padding-left:20px;max-width:80ch}ul.plain li{margin-bottom:8px}
-@media(max-width:900px){.look,.two{grid-template-columns:minmax(0,1fr)}.sheet{position:static;max-height:none}
+/* the machine, as on the site */
+.walk{display:flex;flex-wrap:wrap;gap:8px;font-size:15px}.walk button{font:inherit;color:var(--ink);background:var(--page);border:1px solid var(--axis);border-radius:4px;padding:6px 12px;min-height:36px;cursor:pointer}.walk button:hover{border-color:var(--pen)}.walk [aria-pressed=true]{background:var(--pen);border-color:var(--pen);color:var(--page)}
+.says{font-weight:600;font-size:17px;margin:16px 0 22px;min-height:3.1em}
+.plan{position:relative;display:grid;grid-template-columns:minmax(0,1fr) repeat(3,minmax(0,1.1fr));gap:42px 50px;padding:0 22px 26px 0;grid-template-areas:"wout win win win" "you door site clock" "sources readers db backup" "claude builders box box"}
+.plan .frame{position:absolute;grid-area:1/2/-1/-1;inset:0 -22px -26px -26px;border:2px solid var(--axis)}
+.where{font-size:18px;margin:14px 0 -22px;position:relative;width:fit-content}.w-out{grid-area:wout}.w-in{grid-area:win;background:var(--sheet)}
+.wires{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}.wires path{fill:none;stroke:var(--soft);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.wires path.on{stroke:var(--pen);stroke-width:3}
+.part{position:relative;background:var(--page);border:1.5px solid var(--soft);border-radius:4px;padding:12px 15px;font-size:14.7px;line-height:1.42}.part h3{font-size:17.6px;margin-bottom:4px}.part small{display:block;margin-top:7px;font-size:13.5px;color:var(--soft)}
+.p-db{border-width:2.5px;border-color:var(--ink)}.p-box{border:4px double var(--ink)}.talks{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.walking .part:not(.on),.walking .wires path:not(.on){opacity:.3}.part.on{border-color:var(--pen);box-shadow:0 0 0 1.5px var(--pen)}
+@media(prefers-reduced-motion:no-preference){.part,.wires path{transition:opacity .2s}}
+@media(max-width:960px){.plan{display:block;padding:0}.plan .frame,.wires{display:none}.where{margin:24px 0 11px}.w-in{background:none}.part{margin-bottom:11px}.talks{position:static;width:auto;height:auto;clip-path:none;font-size:13.8px;color:var(--soft);margin-top:7px}.walking .part:not(.on){display:none}}
+@media(max-width:900px){.look,.two{grid-template-columns:minmax(0,1fr)}.look>div{position:static}
 .route{grid-template-columns:minmax(0,1fr)}.route li{display:grid;grid-template-columns:68px minmax(0,1fr);gap:20px;padding:0 0 26px}.route li:not(:last-child)::before{left:33px;right:auto;top:68px;bottom:0;border:0;border-left:2.5px solid var(--pen)}}
 </style>
 </head>
@@ -56,7 +68,7 @@ figure.chart{margin:0}.chart figcaption{font:600 16px/1.35 var(--ui);margin-bott
 <header class="squared band"><div class="in">
 <h1 id="title">An AI tests what new AI papers claim</h1>
 <p>Every week, Research Radar finds the new AI papers, picks the best three in general AI and in AI for education, and writes small programs that test their claims. Then it tries the questions they leave open.</p>
-<p><a href="#results">Results</a> &nbsp; <a href="#sources">Where the papers come from</a> &nbsp; <a href="#steps">How a week runs</a> &nbsp; <a href="#checks">What the checks caught</a> &nbsp; <a href="#workers">More workers</a> &nbsp; <a href="#limits">Limits</a> &nbsp; <a href="https://github.com/Princeadhi123/research-radar">Code on GitHub</a></p>
+<p><a href="#results">Results</a> &nbsp; <a href="#sources">Where the papers come from</a> &nbsp; <a href="#steps">How a week runs</a> &nbsp; <a href="#server">The machine behind it</a> &nbsp; <a href="#checks">What the checks caught</a> &nbsp; <a href="#workers">More workers</a> &nbsp; <a href="#limits">Limits</a> &nbsp; <a href="https://github.com/Princeadhi123/research-radar">Code on GitHub</a></p>
 </div></header>
 
 <main>
@@ -81,16 +93,19 @@ figure.chart{margin:0}.chart figcaption{font:600 16px/1.35 var(--ui);margin-bott
 <p class="sub">A clock on the server starts a new week every Tuesday. Each step waits in a job list until a worker takes it.</p>
 <ol class="route" id="route"></ol></div></section>
 
-<section class="band wash" id="checks"><div class="in"><h2>The AI makes mistakes, so everything is checked</h2><p class="sub">What the checks caught in week 51 of 2026, the first week.</p><div class="grid">
+<section class="band wash" id="server"><div class="in"><h2>The machine behind it</h2>
+<p class="sub">Choose a step to see which parts work together.</p><div id="machine"></div></div></section>
+
+<section class="band" id="checks"><div class="in"><h2>The AI makes mistakes, so everything is checked</h2><p class="sub">What the checks caught in week 51 of 2026, the first week.</p><div class="grid">
 <div><h3>17 of 21 explanations changed</h3><p>A second look, sentence by sentence, against the program and its numbers. One explanation had been plainly wrong.</p></div>
 <div><h3>4 of the first 12 study ideas corrected</h3><p>A second search, in other words, found closer earlier work than the first one.</p></div>
 <div><h3>1 result corrected by repeating it</h3><p>Each test runs again with other random starts, and more often if the results differ. The result that most runs reach is the one shown.</p></div>
 <div><h3>Made-up numbers mostly stopped</h3><p>Each number is looked up in the paper. In our trial, a chart with three invented values got through about 1 time in 200, and a single invented decimal about 1 time in 7.</p></div>
 </div></div></section>
 
-<section class="band" id="workers"><div class="in"><div class="two"><div><h2>What if there were unlimited workers?</h2><div id="w-text"></div></div><div id="w-chart"></div></div></div></section>
+<section class="band wash" id="workers"><div class="in"><div class="two"><div><h2>What if there were unlimited workers?</h2><div id="w-text"></div></div><div id="w-chart"></div></div></div></section>
 
-<section class="band wash" id="limits"><div class="in"><h2>Read this before trusting a result</h2><ul class="plain">
+<section class="band" id="limits"><div class="in"><h2>Read this before trusting a result</h2><ul class="plain">
 <li><b>“Supported” is not proof.</b> The tests are small and mostly simulated. They usually run without the paper’s real models or students.</li>
 <li><b>“Partly supported” does not mean the paper is wrong.</b> The test may be too simple to show the rest.</li>
 <li>The AI picks the claim, designs the test and explains the result. Take it as a reason to look closer, and read the paper before you cite it.</li>
@@ -103,6 +118,7 @@ figure.chart{margin:0}.chart figcaption{font:600 16px/1.35 var(--ui);margin-bott
 
 <script src="data.js"></script>
 <script src="charts.js"></script>
+<script src="machine.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id),W=RADAR.weeks;
@@ -128,7 +144,7 @@ function sheet(x){
     x.parts.length?h('ul',{class:'parts'},x.parts.map(q=>h('li',{},pen(PART[q.agrees],SAY[q.agrees]),h('div',{},q.says,h('span',{},'Our test: '+q.saw))))):'',
     all?h('div',{class:'runs'},h('b',{},'Every run'),runs.flatMap(([v,n])=>Array.from({length:n},()=>pen(v))),h('em',{},`${x.runs[x.verdict]||0} of ${all} gave this result`)):'',
     x.chart?chart(x.chart):'');
-  $('sheet').scrollTop=0}
+}
 
 function draw(){
   const w=week(),items=w[st.kind].filter(x=>st.field==='all'||x.field===st.field),there=Object.keys(V).filter(v=>items.some(x=>known(x.verdict)===v));
@@ -136,13 +152,17 @@ function draw(){
   seg('verdict',[['all','All'],...there.map(v=>[v,`${V[v][0]} (${items.filter(x=>known(x.verdict)===v).length})`])],st.verdict,v=>{st.verdict=v;draw();$('verdict-'+v).focus()});
   const shown=items.filter(x=>st.verdict==='all'||known(x.verdict)===st.verdict);
   if(!shown.some(x=>x.id===st.pick))st.pick=shown[0]?.id;
-  const buttons=shown.map(x=>h('button',{'aria-pressed':String(x.id===st.pick),onclick:e=>{st.pick=x.id;buttons.forEach(b=>b.setAttribute('aria-pressed',String(b===e.currentTarget)));sheet(x);if(innerWidth<=900)$('sheet').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}},
+  const buttons=shown.map(x=>h('button',{'aria-pressed':String(x.id===st.pick),onclick:e=>{st.pick=x.id;buttons.forEach(b=>b.setAttribute('aria-pressed',String(b===e.currentTarget)));sheet(x);if(innerWidth<=900||$('sheet').getBoundingClientRect().top<0)$('sheet').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}},
     pen(x.verdict,V[known(x.verdict)][0]),h('strong',{},st.kind==='studies'?x.title:x.says),
     h('small',{},[field(x.field),st.kind==='papers'&&(x.place?`pick ${x.place}`:'also tested')].filter(Boolean).join(', ')+(x.parts.length>1?`. ${agree(x)}`:''))));
   $('list').replaceChildren(...buttons.map(b=>h('li',{},b)));
   $('count').textContent=st.kind==='papers'?'“Also tested” papers were picked first and later lost their place, when more sources were searched.':'Each study is a first small try at a question that a picked paper leaves open.';
   if(st.kind==='papers'&&!shown.some(x=>!x.place))$('count').textContent='';
   sheet(shown.find(x=>x.id===st.pick))}
+
+/* The list stays in view next to a long result. If it is taller than the window, its end stays in view instead. */
+const side=$('list').parentElement,stay=()=>{side.style.top=Math.min(16,innerHeight-side.offsetHeight-16)+'px'};
+new ResizeObserver(stay).observe(side);addEventListener('resize',stay);
 
 let sf='all';
 function sources(){
@@ -169,6 +189,8 @@ const STEPS=[['Find','Asks 13 sources for last week’s papers and picks the bes
 ['Look for gaps','Finds questions the papers leave open and plans a study for each.','Two searches look for studies that already have the answer.','M2.500 8.200H8v7.600H2.500zM16 8.200h5.500v7.600H16zM10.800 8.200h.1M13.200 8.200h.1M10.800 15.800h.1M13.200 15.800h.1'],
 ['Try','Runs a small first version of each study and drafts the paper.','Numbers in the draft that came from nowhere are marked.','M9 3.500h6M10.200 3.500v6L5 18.300a1.700 1.700 0 0 0 1.500 2.700h11a1.700 1.700 0 0 0 1.500-2.700L13.800 9.500v-6M7.800 14.500h8.400']];
 $('route').append(...STEPS.map(([name,does,check,d],i)=>h('li',{},h('span',{class:'stop'},s('svg',{viewBox:'0 0 24 24','aria-hidden':'true'},s('path',{d}))),h('div',{},h('h3',{},`${i+1}. ${name}`),h('p',{},does),h('p',{},check)))));
+{const w=W[0],names=[...new Set(w.fields.flatMap(f=>f.sources.map(x=>x.name)))],reads=model(w.models.reads)||'One AI model';
+$('machine').append(...machine(parts(names,reads,model(w.models.codes)||reads)))}
 $('w-text').append(...RADAR.workers.text.map(t=>h('p',{style:'margin-top:12px'},t)));$('w-chart').append(...RADAR.workers.charts.map(c=>chart(c)));
 all();
 }
