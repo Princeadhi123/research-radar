@@ -66,8 +66,10 @@ A week runs from Monday to Sunday. arXiv shows weekend papers on Tuesday morning
 
 | Where | How |
 |---|---|
-| This computer, with Claude | A scheduled task in the Claude app does it on Tuesday mornings while the app is open. It starts Docker Desktop if needed and uses the Snowflake account; without them, the Claude session does the work itself. You can change or stop it there |
-| A server | It works by itself every Tuesday at 05:00 UTC, day and night without your computer. See [Put it on a server](#put-it-on-a-server) |
+| A server, in use since 23 December 2026 | It works by itself every Tuesday at 05:00 UTC, day and night without your computer. See [Put it on a server](#put-it-on-a-server) |
+| This computer, with Claude, switched off since then | A scheduled task in the Claude app can do it on Tuesday mornings while the app is open. It starts Docker Desktop if needed and uses the Snowflake account; without them, the Claude session does the work itself |
+
+Use only one of the two, or Snowflake is paid twice.
 
 If something failed four times it stays marked as failed. `python -m radar.cli status` says why, and `python -m radar.cli retry` tries it again.
 
