@@ -80,7 +80,8 @@ def page(message: str = "") -> str:
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 </head>
-<body class="squared signin">
+<body class="squared">
+<div class="signin">
 <main>
 <h1><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13.5l5 5L20.5 5"/></svg>Research Radar</h1>
 <form method="post" action="login">
@@ -90,5 +91,6 @@ def page(message: str = "") -> str:
 <button>Sign in</button>
 </form>
 </main>
+</div>
 </body>
 </html>"""
