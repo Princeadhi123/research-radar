@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Research Radar results</title>
+<meta name="description" content="Every week an AI picks the best new AI papers, tests what they claim with small programs, and tries the questions they leave open. Here is every result.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 13.5l5 5L20.5 5' fill='none' stroke='%232f50d0' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light dark;--page:light-dark(#fff,#0a1530);--sheet:light-dark(#fbfcff,#0f1f3d);--square:light-dark(#e1e8f6,#1a2d54);--axis:light-dark(#b9c5e0,#3d5488);
+--ink:light-dark(#16204a,#e9effd);--soft:light-dark(#535e86,#a9b7da);--pen:light-dark(#2f50d0,#94b4ff);--wash:light-dark(#eef2fd,#13264a);--line:light-dark(#d5dded,#24396a);
+--s1:light-dark(#2f50d0,#5b8def);--s2:light-dark(#ef7434,#e56a2b);--s3:light-dark(#00a88f,#00a88e);--s4:light-dark(#d99a00,#d28e05);
+--good:light-dark(#0b7a35,#5fd48a);--mid:light-dark(#9a5b00,#f1b95a);--bad:light-dark(#bf2c3c,#ff949c);
+--head:Bahnschrift,"DIN Alternate",Barlow,"Roboto Condensed","Arial Narrow",sans-serif;--ui:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.55 var(--ui);overflow-x:clip}
+.band{padding:clamp(28px,3.5vw,52px) max(4vw,16px)}.in{max-width:1240px;margin:auto}
+h1,h2,h3{font-family:var(--head);font-weight:600;line-height:1.14;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,4.8vw,54px);max-width:21ch}h2{font-size:clamp(25px,2.6vw,32px);margin-bottom:10px}h3{font-size:20px}
+p{margin:0;max-width:70ch}a{color:var(--pen);text-underline-offset:.18em}:focus-visible{outline:3px solid var(--pen);outline-offset:2px;border-radius:3px}
+.squared{background-color:var(--sheet);background-image:linear-gradient(var(--square) 1px,transparent 1px),linear-gradient(90deg,var(--square) 1px,transparent 1px);background-size:20px 20px}
+header.squared{border-bottom:1px solid var(--line)}header .in>*{background:var(--sheet);box-shadow:0 0 0 6px var(--sheet);width:fit-content}header p{margin-top:18px;font-size:18px}header p+p{font-size:16px;max-width:none}
+.wash{background:var(--wash)}.sub{color:var(--soft);margin-bottom:22px}.note{font-size:14px;color:var(--soft);margin-top:14px}
+.controls{display:flex;flex-wrap:wrap;gap:14px 28px;margin:0 0 22px}fieldset{border:0;padding:0;margin:0}legend{font-size:14px;color:var(--soft);padding:0;margin-bottom:5px}
+.seg{display:flex;flex-wrap:wrap;gap:2px;background:var(--wash);padding:3px;border-radius:6px;width:fit-content}.wash .seg{background:var(--page)}
+.seg label{position:relative;cursor:pointer}.seg input{position:absolute;inset:0;opacity:0;margin:0;width:100%;height:100%;cursor:pointer}
+.seg span{display:flex;align-items:center;min-height:38px;padding:0 14px;border-radius:4px;font-weight:500}.seg input:checked+span{background:var(--pen);color:var(--page)}.seg input:focus-visible+span{outline:3px solid var(--pen);outline-offset:2px}
+.mark{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.supports{color:var(--good)}.partly{color:var(--mid)}.contradicts{color:var(--bad)}.inconclusive{color:var(--soft)}
+.verdict{display:inline-flex;align-items:center;gap:8px;font-weight:600}.verdict .mark{width:22px;height:22px}
+.look{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:36px;align-items:start}
+.list{list-style:none;margin:0;padding:0;border-bottom:1px solid var(--line)}.list li{border-top:1px solid var(--line)}
+.list button{display:grid;grid-template-columns:26px minmax(0,1fr);gap:4px 14px;width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;padding:12px 12px 12px 10px;cursor:pointer}
+.list button:hover{background:var(--wash)}.list [aria-pressed=true]{background:var(--wash);box-shadow:inset 4px 0 var(--pen)}
+.list strong{font:600 17px/1.3 var(--head)}.list small{grid-column:2;font-size:14px;color:var(--soft)}
+.sheet{border:1px solid var(--line);padding:clamp(18px,2.4vw,30px);scroll-margin-top:12px;position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;background:var(--page)}
+.sheet>h3{font-size:clamp(21px,2vw,26px)}.sheet .meta{font-size:15px;color:var(--soft);margin:8px 0 18px}.sheet .why{margin:8px 0 18px}
+.parts{list-style:none;margin:0 0 20px;padding:0}.parts li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:12px;padding:10px 0;border-top:1px solid var(--line)}.parts .mark{width:20px;height:20px;margin-top:2px}.parts span{display:block;color:var(--soft);font-size:15px}
+.runs{display:flex;flex-wrap:wrap;align-items:center;gap:3px;margin:0 0 22px;font-size:15px}.runs .mark{width:19px;height:19px}.runs b{font-weight:600;margin-right:8px}.runs em{font-style:normal;color:var(--soft);margin-left:8px}
+figure.chart{margin:0}.chart figcaption{font:600 16px/1.35 var(--ui);margin-bottom:9px}.chart .plot{border:1px solid var(--line);padding:14px 12px 8px;background-color:var(--sheet)}
+.chart svg.draw{display:block;width:100%;overflow:visible}.chart text{font:13px var(--ui);fill:var(--ink)}.chart text.tick,.chart text.lab{fill:var(--soft)}.chart text.val{font-weight:600;paint-order:stroke;stroke:var(--sheet);stroke-width:4px;stroke-linejoin:round}
+.chart .hit{fill:transparent}.legend{display:flex;flex-wrap:wrap;gap:3px 18px;font-size:14px;margin:0 0 11px;padding:0;list-style:none}.legend li{display:inline-flex;align-items:center;gap:6px;background:var(--sheet)}.legend i{width:13px;height:13px;border-radius:3px}
+.chart .from{font-size:14px;color:var(--soft);margin:8px 0 0}.chart details{font-size:14px;margin-top:5px}summary{cursor:pointer;color:var(--pen);width:fit-content}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:8px 14px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}th{font-weight:600;color:var(--soft)}.n{text-align:right;font-variant-numeric:tabular-nums}
+#tip{position:fixed;z-index:9;pointer-events:none;background:var(--ink);color:var(--page);font-size:14px;line-height:1.4;padding:7px 10px;border-radius:4px;max-width:280px}
+.two{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:28px 56px;align-items:start}.funnel{list-style:none;margin:0;padding:0}.funnel li{padding:14px 0;border-top:1px solid var(--line)}.funnel b{display:block;font:600 34px/1.1 var(--head)}
+.route{list-style:none;margin:26px 0 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}.route li{position:relative;padding-right:24px}
+.stop{display:grid;place-items:center;width:68px;height:68px;border:2.5px solid var(--pen);border-radius:50%;background:var(--page);position:relative;z-index:1;margin-bottom:14px}.stop svg{width:33px;fill:none;stroke:var(--pen);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.route li:not(:last-child)::before{content:"";position:absolute;left:68px;right:0;top:33px;border-top:2.5px solid var(--pen)}.route p{font-size:15.5px;margin-top:6px}.route p+p{color:var(--soft);font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:26px 40px}.grid p{margin-top:6px}ul.plain{margin:0;padding-left:20px;max-width:80ch}ul.plain li{margin-bottom:8px}
+@media(max-width:900px){.look,.two{grid-template-columns:minmax(0,1fr)}.sheet{position:static;max-height:none}
+.route{grid-template-columns:minmax(0,1fr)}.route li{display:grid;grid-template-columns:68px minmax(0,1fr);gap:20px;padding:0 0 26px}.route li:not(:last-child)::before{left:33px;right:auto;top:68px;bottom:0;border:0;border-left:2.5px solid var(--pen)}}
+</style>
+</head>
+<body>
+<header class="squared band"><div class="in">
+<h1 id="title">An AI tests what new AI papers claim</h1>
+<p>Every week, Research Radar finds the new AI papers, picks the best three in general AI and in AI for education, and writes small programs that test their claims. Then it tries the questions they leave open.</p>
+<p><a href="#results">Results</a> &nbsp; <a href="#sources">Where the papers come from</a> &nbsp; <a href="#steps">How a week runs</a> &nbsp; <a href="#checks">What the checks caught</a> &nbsp; <a href="#workers">More workers</a> &nbsp; <a href="#limits">Limits</a> &nbsp; <a href="https://github.com/Princeadhi123/research-radar">Code on GitHub</a></p>
+</div></header>
+
+<main>
+<section class="band" id="results"><div class="in">
+<h2>Every claim and what came of it</h2><p class="sub" id="when"></p>
+<div class="controls">
+<fieldset id="f-week" hidden><legend>Week</legend><div class="seg" id="week"></div></fieldset>
+<fieldset><legend>Show</legend><div class="seg" id="kind"></div></fieldset>
+<fieldset><legend>Field</legend><div class="seg" id="field"></div></fieldset>
+<fieldset><legend>Result</legend><div class="seg" id="verdict"></div></fieldset>
+</div>
+<div class="look"><div><ul class="list" id="list"></ul><p class="note" id="count" aria-live="polite"></p></div><article class="sheet" id="sheet"></article></div>
+</div></section>
+
+<section class="band wash" id="sources"><div class="in"><div class="two">
+<div><h2 id="s-title"></h2><p class="sub">Copies of the same paper are merged first. The AI looks at every title, grades the promising ones, and compares the finalists with each other five times.</p>
+<ul class="funnel" id="funnel"></ul></div>
+<div><div class="controls"><fieldset><legend>Field</legend><div class="seg" id="s-field"></div></fieldset></div><div id="s-chart"></div></div>
+</div></div></section>
+
+<section class="band" id="steps"><div class="in"><h2>Five steps, every week, without help</h2>
+<p class="sub">A clock on the server starts a new week every Tuesday. Each step waits in a job list until a worker takes it.</p>
+<ol class="route" id="route"></ol></div></section>
+
+<section class="band wash" id="checks"><div class="in"><h2>The AI makes mistakes, so everything is checked</h2><p class="sub">What the checks caught in week 51 of 2026, the first week.</p><div class="grid">
+<div><h3>17 of 21 explanations changed</h3><p>A second look, sentence by sentence, against the program and its numbers. One explanation had been plainly wrong.</p></div>
+<div><h3>4 of the first 12 study ideas corrected</h3><p>A second search, in other words, found closer earlier work than the first one.</p></div>
+<div><h3>1 result corrected by repeating it</h3><p>Each test runs again with other random starts, and more often if the results differ. The result that most runs reach is the one shown.</p></div>
+<div><h3>Made-up numbers mostly stopped</h3><p>Each number is looked up in the paper. In our trial, a chart with three invented values got through about 1 time in 200, and a single invented decimal about 1 time in 7.</p></div>
+</div></div></section>
+
+<section class="band" id="workers"><div class="in"><div class="two"><div><h2>What if there were unlimited workers?</h2><div id="w-text"></div></div><div id="w-chart"></div></div></div></section>
+
+<section class="band wash" id="limits"><div class="in"><h2>Read this before trusting a result</h2><ul class="plain">
+<li><b>“Supported” is not proof.</b> The tests are small and mostly simulated. They usually run without the paper’s real models or students.</li>
+<li><b>“Partly supported” does not mean the paper is wrong.</b> The test may be too simple to show the rest.</li>
+<li>The AI picks the claim, designs the test and explains the result. Take it as a reason to look closer, and read the paper before you cite it.</li>
+<li>Which papers are “best” is the judgement of one AI model.</li>
+<li>The new studies are first tries on a small scale, not finished research.</li>
+</ul><p style="margin-top:22px"><a href="https://github.com/Princeadhi123/research-radar">Code and setup on GitHub</a> &nbsp; <a href="https://github.com/Princeadhi123/research-radar/blob/main/docs/SCALE.md">How it grows</a></p></div></section>
+</main>
+<div id="tip" role="status" hidden></div>
+<noscript><p class="band">This page draws its results with JavaScript. Please turn it on, or read the README on GitHub.</p></noscript>
+
+<script src="data.js"></script>
+<script src="charts.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id),W=RADAR.weeks;
+const V={supports:['Supported','M3.5 13.5l5.500 5.500L20.500 5'],partly:['Partly supported','M3 14c2.800-6 6-6 9-2s6.200 4 9-2'],contradicts:['Not supported','M5 5l14 14M19 5L5 19'],inconclusive:['Could not tell','M7 8.500C7 2 17.500 2.500 17 8.500c-.4 3.500-5 3.500-5 7.500M12 20.500v.1']};
+const PART={yes:'supports',no:'contradicts',unclear:'inconclusive'},SAY={yes:'Agrees',no:'Does not agree',unclear:'Unclear'};
+const known=v=>V[v]?v:'inconclusive';
+const pen=(v,label)=>{const e=s('svg',{class:'mark '+known(v),viewBox:'0 0 24 24'},s('path',{d:V[known(v)][1]}));if(label){e.setAttribute('role','img');e.setAttribute('aria-label',label)}else e.setAttribute('aria-hidden','true');return e};
+const verdict=v=>h('span',{class:'verdict '+known(v)},pen(v),V[known(v)][0]);
+const day=d=>new Date(d+'T00:00:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+const no=w=>`Week ${+w.week.slice(6)} of ${w.week.slice(0,4)}`,agree=x=>`${x.parts.filter(q=>q.agrees==='yes').length} of ${x.parts.length} parts agree`;
+const st={week:W[0].week,kind:'papers',field:'all',verdict:'all',pick:null};
+const week=()=>W.find(w=>w.week===st.week),field=id=>week().fields.find(f=>f.id===id)?.name;
+function seg(id,options,value,change){$(id).replaceChildren(...options.map(([v,text])=>{const i=h('input',{type:'radio',name:id,value:v,id:`${id}-${v}`,onchange:()=>change(v)});i.checked=v===value;return h('label',{},i,h('span',{},text))}))}
+
+function sheet(x){
+  if(!x)return $('sheet').replaceChildren(h('p',{},'Choose a result to see its test.'));
+  const study=st.kind==='studies',from=study&&week().papers.filter(p=>x.from.includes(p.id));
+  const runs=Object.entries(x.runs).sort((a,b)=>(b[0]===x.verdict)-(a[0]===x.verdict)||b[1]-a[1]),all=runs.reduce((n,[,k])=>n+k,0);
+  $('sheet').replaceChildren(h('h3',{},study?x.title:x.says),
+    h('p',{class:'meta'},study?x.says:[field(x.field),': ',h('a',{href:x.url},x.title),x.venue&&`, ${x.venue}`]),
+    study&&from.length?h('p',{class:'meta'},'Left open by: ',from.map((p,i)=>[i?', ':'',h('a',{href:p.url},p.title)])):'',
+    verdict(x.verdict),h('p',{class:'why'},x.why),
+    x.parts.length?h('ul',{class:'parts'},x.parts.map(q=>h('li',{},pen(PART[q.agrees],SAY[q.agrees]),h('div',{},q.says,h('span',{},'Our test: '+q.saw))))):'',
+    all?h('div',{class:'runs'},h('b',{},'Every run'),runs.flatMap(([v,n])=>Array.from({length:n},()=>pen(v))),h('em',{},`${x.runs[x.verdict]||0} of ${all} gave this result`)):'',
+    x.chart?chart(x.chart):'');
+  $('sheet').scrollTop=0}
+
+function draw(){
+  const w=week(),items=w[st.kind].filter(x=>st.field==='all'||x.field===st.field),there=Object.keys(V).filter(v=>items.some(x=>known(x.verdict)===v));
+  if(st.verdict!=='all'&&!there.includes(st.verdict))st.verdict='all';
+  seg('verdict',[['all','All'],...there.map(v=>[v,`${V[v][0]} (${items.filter(x=>known(x.verdict)===v).length})`])],st.verdict,v=>{st.verdict=v;draw();$('verdict-'+v).focus()});
+  const shown=items.filter(x=>st.verdict==='all'||known(x.verdict)===st.verdict);
+  if(!shown.some(x=>x.id===st.pick))st.pick=shown[0]?.id;
+  const buttons=shown.map(x=>h('button',{'aria-pressed':String(x.id===st.pick),onclick:e=>{st.pick=x.id;buttons.forEach(b=>b.setAttribute('aria-pressed',String(b===e.currentTarget)));sheet(x);if(innerWidth<=900)$('sheet').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}},
+    pen(x.verdict,V[known(x.verdict)][0]),h('strong',{},st.kind==='studies'?x.title:x.says),
+    h('small',{},[field(x.field),st.kind==='papers'&&(x.place?`pick ${x.place}`:'also tested')].filter(Boolean).join(', ')+(x.parts.length>1?`. ${agree(x)}`:''))));
+  $('list').replaceChildren(...buttons.map(b=>h('li',{},b)));
+  $('count').textContent=st.kind==='papers'?'“Also tested” papers were picked first and later lost their place, when more sources were searched.':'Each study is a first small try at a question that a picked paper leaves open.';
+  if(st.kind==='papers'&&!shown.some(x=>!x.place))$('count').textContent='';
+  sheet(shown.find(x=>x.id===st.pick))}
+
+let sf='all';
+function sources(){
+  const w=week(),fs=w.fields.filter(f=>sf==='all'||f.id===sf),sum=k=>fs.reduce((n,f)=>n+f[k],0),by={};
+  for(const f of fs)for(const x of f.sources)by[x.name]=(by[x.name]||0)+x.found;
+  const points=Object.entries(by).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).map(([x,y])=>({x,y}));
+  $('s-title').textContent=`${fmt(sum('papers'))} papers in, ${sum('picks')} out`;
+  $('funnel').replaceChildren(...[[fmt(sum('papers')),'new papers, each counted once per field'],[sum('finalists'),'finalists'],[sum('picks'),'picked, three for each field']].map(([n,t])=>h('li',{},h('b',{},n),t)));
+  $('s-chart').replaceChildren(chart({title:`What each source gave in ${no(w).toLowerCase()}`,kind:'bar',x_label:'Source',y_label:'Papers found',unit:'',series:[{name:'Papers found',points}],source:'Research Radar',note:'The same paper can come from several sources, so these add up to more than the total.'}))}
+
+function all(){
+  const w=week(),n=w.papers.length,ok=w.papers.filter(p=>p.verdict==='supports').length;
+  $('title').textContent=`We tested ${n} new AI papers. ${ok===n?'All':ok||'No'} ${ok===1?'claim':'claims'} held up in full.`;
+  $('when').textContent=`${no(w)}, papers from ${day(w.from)} to ${day(w.to)}. Choose one to see how it was tested.`;
+  seg('field',[['all','Both'],...w.fields.map(f=>[f.id,f.name])],st.field,v=>{st.field=v;draw()});
+  seg('s-field',[['all','Both'],...w.fields.map(f=>[f.id,f.name])],sf,v=>{sf=v;sources()});
+  draw();sources()}
+
+$('f-week').hidden=W.length<2;seg('week',W.map(w=>[w.week,no(w)]),st.week,v=>{st.week=v;st.pick=null;all()});
+seg('kind',[['papers','Papers'],['studies','New studies']],st.kind,v=>{st.kind=v;st.pick=null;draw()});
+const STEPS=[['Find','Asks 13 sources for last week’s papers and picks the best three in each field.','The finalists are compared five times, in different orders.','M4 10.500a6.500 6.500 0 1 0 13 0a6.500 6.500 0 1 0-13 0M15.500 15.500L21 21'],
+['Read','Explains each paper in plain words, with charts of its own numbers.','Every number is looked up in the paper.','M12 6.500C10 5 7 4.500 3.500 5v13.500c3.500-.5 6.500 0 8.500 1.500c2-1.500 5-2 8.500-1.500V5C17 4.500 14 5 12 6.500zM12 6.500V20'],
+['Test','Writes a small program that tests the main claim, and runs it in a sealed box without internet.','The rule for passing is set before the result, and the test is repeated.','M4 8l8-4.500L20 8v8.500L12 21l-8-4.500zM4 8l8 4.500L20 8M12 12.500V21'],
+['Look for gaps','Finds questions the papers leave open and plans a study for each.','Two searches look for studies that already have the answer.','M2.500 8.200H8v7.600H2.500zM16 8.200h5.500v7.600H16zM10.800 8.200h.1M13.200 8.200h.1M10.800 15.800h.1M13.200 15.800h.1'],
+['Try','Runs a small first version of each study and drafts the paper.','Numbers in the draft that came from nowhere are marked.','M9 3.500h6M10.200 3.500v6L5 18.300a1.700 1.700 0 0 0 1.500 2.700h11a1.700 1.700 0 0 0 1.500-2.700L13.800 9.500v-6M7.800 14.500h8.400']];
+$('route').append(...STEPS.map(([name,does,check,d],i)=>h('li',{},h('span',{class:'stop'},s('svg',{viewBox:'0 0 24 24','aria-hidden':'true'},s('path',{d}))),h('div',{},h('h3',{},`${i+1}. ${name}`),h('p',{},does),h('p',{},check)))));
+$('w-text').append(...RADAR.workers.text.map(t=>h('p',{style:'margin-top:12px'},t)));$('w-chart').append(...RADAR.workers.charts.map(c=>chart(c)));
+all();
+}
+</script>
+</body>
+</html>
