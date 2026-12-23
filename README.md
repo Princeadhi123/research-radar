@@ -2,7 +2,9 @@
 
 A self-hosted website that reads the week's new AI papers for you. Every week it picks the **top 3 in general AI** and the **top 3 in AI for education**, explains them in plain words, tests what they claim with small programs, and tries the questions they leave open. It does all of this by itself.
 
-### [Explore the results (interactive)](https://princeadhi123.github.io/research-radar/)
+### [Explore the results (interactive)](https://princeadhi123.github.io/research-radar/) · [Open the live site](https://195.148.75.113/)
+
+The live site needs a password. The interactive page is open to everyone.
 
 > **Read this first:** an AI picks the papers, writes the tests and explains the results. The tests are small and mostly simulated, so "supported" is not proof and "not supported" does not mean a paper is wrong. Read a paper before you cite it.
 
