@@ -12,13 +12,10 @@ The live site needs a password. The interactive page is open to everyone.
 
 ## What it does every week
 
-```mermaid
-flowchart LR
-  A["1. Find<br>13 sources, best 3 per field"] --> B["2. Read<br>plain words and charts"]
-  B --> C["3. Test<br>a small program checks the claim"]
-  C --> D["4. Look for gaps<br>questions nobody has answered"]
-  D --> E["5. Try<br>a first small study and a paper draft"]
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/steps-dark.svg">
+  <img src="docs/steps-light.svg" alt="The five steps of a week: find, read, test, look for gaps, try">
+</picture>
 
 - **It starts by itself** every Tuesday at 05:00 UTC, for the week from Monday to Sunday before. arXiv shows weekend papers on Tuesday morning at the earliest
 - **Two AI models do the work:** Claude Sonnet 5.5 judges, reads and looks for gaps. Claude Opus 5.5 writes the programs. Both run on Snowflake Cortex and can be changed in the settings
@@ -174,20 +171,10 @@ If your account may not use Snowflake's REST address for models, Research Radar 
 
 ## Run it on a server
 
-```mermaid
-flowchart LR
-  You --> P[Front door<br>nginx, HTTPS]
-  subgraph Server
-    P --> W[Website<br>checks the password]
-    W --> DB[(Memory and<br>job list)]
-    C[Clock<br>every Tuesday] --> DB
-    DB <--> R[3 readers]
-    DB <--> B[2 builders]
-    B <--> X[Sealed box<br>no internet, no files]
-  end
-  S[13 sources] --> R
-  R & B <--> M[AI models<br>Snowflake Cortex]
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/server-dark.svg">
+  <img src="docs/server-light.svg" alt="The parts on the server: front door, website, clock, readers, memory and job list, backup, builders and sealed box. Outside: you, 13 sources and the AI models">
+</picture>
 
 You need an Ubuntu 24.04 machine with 4 cores, 8 GB of memory and a public address, and the key file you log in with. Open only ports 22, 80 and 443. On your own computer, in Git Bash and from the project folder:
 
