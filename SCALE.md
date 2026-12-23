@@ -96,4 +96,8 @@ Also tested on this laptop: the whole server version from `docker-compose.yml`. 
 Three processes shared 390 jobs on Postgres without doing one twice. Sign-in, blocking after wrong passwords, the sealed container, backup, restore and an update while running all worked.
 When idle, everything together uses about 310 MB of memory.
 
+Also tested on a real server (Ubuntu 24.04, 4 cores, 8 GB of memory, 23 December 2026): the installation from nothing in under ten minutes, both Snowflake
+models, all thirteen paper sources, the sealed container, an update in about a minute, and a restart of the whole machine, after which everything came back
+by itself in under two minutes.
+
 Not tested yet: a complete new week on the server version, and more than one server.
