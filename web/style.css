@@ -10,8 +10,9 @@
   --ui: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
   --cell: 20px;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
+/* theme.js sets data-theme. Only on screens: paper always gets the day colours. */
+@media screen {
+  :root[data-theme="dark"] {
     color-scheme: dark;
     --page: #0a1530; --sheet: #0f1f3d; --square: #1a2d54; --axis: #3d5488;
     --ink: #e9effd; --soft: #a9b7da; --pen: #94b4ff; --red: #ff949c; --wash: #13264a; --line: #24396a;
@@ -20,6 +21,7 @@
   }
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html { scroll-behavior: smooth; }
 body { margin: 0; background: var(--page); color: var(--ink); font: 1.0625rem/1.6 var(--text); }
 a { color: var(--pen); text-underline-offset: .18em; text-decoration-thickness: 1px; }
@@ -43,6 +45,10 @@ li { margin-bottom: .4em; }
 .top nav a { color: var(--soft); text-decoration: none; padding: .3rem 0; border-bottom: 2px solid transparent; }
 .top nav a[aria-current] { color: var(--ink); border-color: var(--pen); }
 .pick { color: var(--soft); }
+.tools { display: flex; gap: .5rem; }
+.tools button { display: inline-flex; align-items: center; gap: .45rem; }
+.tools svg { width: 1.15rem; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+:root[data-theme="dark"] .moon, :root:not([data-theme="dark"]) .sun { display: none; }
 select, button { font: inherit; color: var(--ink); background: var(--page); border: 1px solid var(--axis); border-radius: 4px; padding: .35rem .7rem; }
 button { cursor: pointer; }
 button:hover { border-color: var(--pen); }
@@ -62,6 +68,10 @@ button:hover { border-color: var(--pen); }
 .marks a:hover { background: var(--wash); }
 .marks .who { font: .92rem var(--ui); color: var(--soft); }
 .marks .say { font: 600 1.08rem/1.3 var(--head); }
+
+.key { margin-top: 1.4rem; background: var(--sheet); box-shadow: 0 0 0 .35rem var(--sheet); width: fit-content; font: .95rem/1.5 var(--ui); color: var(--soft); }
+.key dl { margin: 0; } .key dl div { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1rem; margin-bottom: .35rem; }
+.key dt { width: 10rem; } .key dd { margin: 0; color: var(--ink); } .key p { margin: .7rem 0 0; }
 
 .mark { width: 2rem; height: 2rem; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 .entry .paper, .crumb { overflow-wrap: anywhere; }
@@ -163,9 +173,12 @@ pre { overflow: auto; max-height: 30rem; background: var(--wash); padding: 1rem;
 footer { margin-top: 4.5rem; border-top: 1px solid var(--line); padding: 1.4rem 0 2.5rem; font: .88rem/1.5 var(--ui); color: var(--soft); }
 
 @media (max-width: 60rem) { .page { grid-template-columns: minmax(0, 1fr); } .side { border-top: 1px solid var(--line); padding-top: 1.5rem; } .side > div { position: static; } }
+@media (max-width: 62rem) { .top nav { order: 3; flex-basis: 100%; } .pick { margin-left: auto; } }
 @media (max-width: 44rem) {
+  .tools { margin-left: auto; } .pick { order: 2; flex-basis: 100%; margin: 0; }
+  .tools span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .marks a { grid-template-columns: 2.2rem minmax(0, 1fr); gap: .1rem .8rem; } .marks a > :first-child { grid-row: span 3; align-self: start; } .marks a > :nth-child(n+3) { grid-column: 2; }
-  .gap { grid-template-columns: minmax(0, 1fr); } .top nav { order: 3; flex-basis: 100%; }
+  .gap { grid-template-columns: minmax(0, 1fr); }
 }
 @media print { .top, .bar, .chart details { display: none; } body { font-size: 11pt; } }
 
@@ -179,4 +192,3 @@ footer { margin-top: 4.5rem; border-top: 1px solid var(--line); padding: 1.4rem 
 .signin input { font: inherit; color: var(--ink); background: var(--page); border: 1px solid var(--axis); border-radius: 4px; padding: .6rem .7rem; width: 100%; }
 .signin button { background: var(--pen); color: var(--page); border-color: var(--pen); padding: .6rem; margin-top: .4rem; }
 .signin .wrong { color: var(--bad); margin: 0; }
-footer button { margin-top: .8rem; }

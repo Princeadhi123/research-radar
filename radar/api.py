@@ -37,8 +37,8 @@ async def headers(request: Request, call_next):
         r.headers["Cache-Control"] = "no-store"
     else:
         r = await call_next(request)
-        if s.password_hash:  # nothing on the way to the reader may keep a copy
-            r.headers["Cache-Control"] = "private, no-cache" if guarded else "no-store" if path == "/login" else "public, max-age=300"
+        if s.password_hash:  # nothing on the way to the reader may keep a copy, and after an update nobody may mix old and new files
+            r.headers["Cache-Control"] = "private, no-cache" if guarded else "no-store" if path == "/login" else "no-cache"
     r.headers["X-Content-Type-Options"] = "nosniff"
     r.headers["Referrer-Policy"] = "no-referrer"
     r.headers["Content-Security-Policy"] = CSP.replace("form-action 'none'", "form-action 'self'") if path == "/login" else CSP

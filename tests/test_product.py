@@ -1,6 +1,7 @@
 """The whole week with a stand-in model, then what readers get."""
 import datetime as dt
 import json
+import re
 
 import pytest
 from conftest import ANALYSIS, RESULT, FakeModel, gap
@@ -374,7 +375,9 @@ def test_a_site_with_a_password_shows_nothing_before_sign_in(locked, monkeypatch
     for path in ("/", "/index.html", "/app.js", "/bench.json", "/login/../app.js", "//app.js"):
         assert locked.get(path, follow_redirects=False).status_code in (303, 404), path
     assert "form-action 'self'" in locked.get("/login").headers["content-security-policy"]
-    assert locked.get("/style.css").status_code == locked.get("/api/health").status_code == 200
+    for path in ["/api/health"] + ["/" + f for f in re.findall(r'(?:href|src)="([^"]+)"', locked.get("/login").text)]:   # what the login page needs
+        r = locked.get(path, follow_redirects=False)
+        assert r.status_code == 200 and r.headers["cache-control"] == "no-cache", path
     monkeypatch.setenv("RADAR_ADMIN_TOKEN", "t0k")                               # a script starts a run with its own token
     assert locked.post("/api/weeks/2026-W50/run").status_code == 401
     assert locked.post("/api/weeks/2026-W50/run", headers={"Authorization": "Bearer t0k"}).status_code == 202

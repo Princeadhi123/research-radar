@@ -3,7 +3,7 @@
 Once a week it finds the top 3 papers in two streams, **General AI** and **AI in education**, and for each one it:
 
 1. explains the paper in plain words, with charts of its own numbers;
-2. rebuilds the main claim as a small program, runs it, and says whether the claim held up;
+2. rebuilds the main claim as a small program, runs it, and says whether the result supports the claim;
 3. looks for open questions the papers leave behind, checks them against existing work, runs a first pilot and drafts a paper.
 
 ## Open the site

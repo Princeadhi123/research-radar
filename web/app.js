@@ -8,11 +8,11 @@ const load = path => {
   return cache.get(path);
 };
 
-const VERDICT = {
-  supports: ['Held up', 'M3.5 13.5l5.5 5.5L20.5 5'],
-  partly: ['Partly held up', 'M3 14c2.8-6 6-6 9-2s6.200 4 9-2'],
-  contradicts: ['Did not hold up', 'M5 5l14 14M19 5L5 19'],
-  inconclusive: ['Could not tell', 'M7 8.500C7 2 17.500 2.500 17 8.500c-.4 3.500-5 3.500-5 7.500M12 20.500v.1'],
+const VERDICT = {  // name, mark, meaning
+  supports: ['Supported', 'M3.5 13.5l5.5 5.5L20.5 5', 'Our test agrees with the claim.'],
+  partly: ['Partly supported', 'M3 14c2.8-6 6-6 9-2s6.200 4 9-2', 'Our test agrees with part of the claim, but not with all of it.'],
+  contradicts: ['Not supported', 'M5 5l14 14M19 5L5 19', 'Our test does not agree with the claim.'],
+  inconclusive: ['Could not tell', 'M7 8.500C7 2 17.500 2.500 17 8.500c-.4 3.500-5 3.500-5 7.500M12 20.500v.1', 'Our test gave no clear answer.'],
   none: ['Not rebuilt yet', 'M5 12h14'],
 };
 const pen = v => s('svg', { class: 'mark', viewBox: '0 0 24 24', 'aria-hidden': 'true' }, s('path', { d: VERDICT[v][1] }));
@@ -26,8 +26,7 @@ const out = (url, text) => /^https?:\/\//.test(url || '') ? h('a', { href: url, 
 const count = (n, one, many = one + 's') => `${['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'][n] ?? n} ${n === 1 ? one : many}`;
 const ORDINAL = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth', 'thirteenth', 'fourteenth'];
 const list = a => a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a.at(-1)}` : a[0] || '';
-let signOut = null;  // only a site with a password has this button
-const footer = () => h('footer', {}, h('div', { class: 'wrap' }, 'Papers come from open research catalogues; each week lists where we looked. Explanations and rebuilds are written by an AI model and can be wrong: check the paper before you cite it. Rebuilds are small versions, not full replications.', signOut?.cloneNode(true)));
+const footer = () => h('footer', {}, h('div', { class: 'wrap' }, 'Papers come from open research catalogues; each week lists where we looked. Explanations and rebuilds are written by an AI model and can be wrong: check the paper before you cite it. Rebuilds are small versions, not full replications.'));
 
 function show(title, ...nodes) {
   document.title = title ? `${title} | Research Radar` : 'Research Radar';
@@ -35,14 +34,10 @@ function show(title, ...nodes) {
 }
 
 /* ---------- a week ---------- */
-function tally(papers) {
-  const n = v => papers.filter(p => p.verdict === v).length, parts = [];
-  if (n('supports')) parts.push(`${n('supports')} held up`);
-  if (n('partly')) parts.push(`${n('partly')} held up in part`);
-  if (n('contradicts')) parts.push(`${n('contradicts')} did not`);
-  if (n('inconclusive')) parts.push(`${n('inconclusive')} we could not settle`);
-  return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0] || '';
-}
+const found = papers => Object.keys(VERDICT).filter(v => papers.some(p => p.verdict === v));
+const tally = papers => list(found(papers).map(v => `${papers.filter(p => p.verdict === v).length}\u00a0${v === 'inconclusive' ? 'we could not settle' : VERDICT[v][0].toLowerCase()}`));
+const key = papers => h('div', { class: 'key', style: `--i:${papers.length}` }, h('dl', {}, found(papers).map(v => h('div', {}, h('dt', {}, verdict(v)), h('dd', {}, VERDICT[v][2])))),
+  h('p', {}, 'Open a paper to see what we tested and why it got its result.'));
 
 async function weekPage(name) {
   const w = await load(`${name}/week.json`);
@@ -53,12 +48,12 @@ async function weekPage(name) {
   show(`Week ${name.slice(6)}`,
     h('div', { class: 'sheet squared' }, h('div', { class: 'wrap' },
       h('h1', {}, title),
-      h('p', { class: 'lede' }, built.length ? `Of the main claims, ${tally(papers)}. Week of ${span(w)}.` : `Week of ${span(w)}.`, waiting ? ' Some papers are still being read.' : ''),
+      h('p', { class: 'lede' }, built.length ? `We tested their main claims with small programs of our own: ${tally(papers)}. Week of ${span(w)}.` : `Week of ${span(w)}.`, waiting ? ' Some papers are still being read.' : ''),
       h('ul', { class: 'marks' }, papers.map((p, i) => h('li', { style: `--i:${i}` }, h('a', { href: link(p) },
         h('span', { class: `v-${p.verdict || 'none'}` }, pen(p.verdict || 'none')),
         h('span', { class: 'say' }, p.headline || p.title),
         h('span', { class: 'who' }, w.streams.find(x => x.id === p.stream).name),
-        h('span', { class: 'who' }, word(p)))))))),
+        h('span', { class: 'who' }, word(p)))))), built.length > 0 && key(built))),
     h('div', { class: 'wrap' },
       w.streams.map(st => h('section', { class: 'band' },
         h('h2', {}, st.name),
@@ -110,7 +105,7 @@ function steadiness({ repeats = {} }) {
 }
 
 function experiment(r, code, file) {
-  return [h('div', { class: 'ruling squared' }, verdict(r.verdict), h('p', {}, h('strong', {}, 'Claim tested: '), r.claim), h('p', {}, r.verdict_reason), steadiness(r)),
+  return [h('div', { class: 'ruling squared' }, verdict(r.verdict), h('p', {}, VERDICT[r.verdict][2]), h('p', {}, h('strong', {}, 'Claim tested: '), r.claim), h('p', {}, r.verdict_reason), steadiness(r)),
     h('p', {}, r.built), r.charts.map(c => chart(c)), metricTable(r),
     h('h3', {}, 'How this differs from the real thing'), h('ul', {}, r.differences.map(d => h('li', {}, d))),
     h('details', {}, h('summary', {}, `See the code (${code.split('\n').length} lines, ran in ${fmt(r.runtime_s)} s)`),
@@ -249,10 +244,7 @@ async function route(first) {
 picker.addEventListener('change', () => { location.hash = `#/${picker.value}`; });
 addEventListener('hashchange', () => route(false));
 document.querySelector('.skip').addEventListener('click', e => { e.preventDefault(); main.focus(); });
-fetch('api/session').then(r => r.ok ? r.json() : null).then(x => {
-  if (!x?.password) return;
-  signOut = h('p', {}, h('button', { 'data-signout': '' }, 'Sign out'));
-  main.querySelector('footer .wrap')?.append(signOut.cloneNode(true));
-}).catch(() => {});
+// Only a site with a password has a way out.
+fetch('api/session').then(r => r.ok ? r.json() : null).then(x => { document.querySelector('[data-signout]').hidden = !x?.password; }).catch(() => {});
 document.addEventListener('click', async e => { if (e.target.closest('[data-signout]')) { await fetch('api/signout', { method: 'POST' }); location.href = 'login'; } });
 route(true);

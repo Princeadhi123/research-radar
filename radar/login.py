@@ -14,7 +14,7 @@ from html import escape
 COOKIE = "radar_session"
 DAYS = 30
 TRIES, WINDOW = 10, 15 * 60
-OPEN = {"/login", "/api/health", "/style.css", "/icon.svg"}  # what the login page itself needs
+OPEN = {"/login", "/api/health", "/style.css", "/theme.js", "/icon.svg"}  # what the login page itself needs
 _COST = {"n": 2 ** 15, "r": 8, "p": 1, "maxmem": 64 * 1024 * 1024}
 _wrong: dict[str, list[float]] = {}
 _lock = threading.Lock()
@@ -78,6 +78,7 @@ def page(message: str = "") -> str:
 <meta name="robots" content="noindex">
 <title>Sign in | Research Radar</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<script src="theme.js"></script>
 <link rel="stylesheet" href="style.css">
 </head>
 <body class="squared">
