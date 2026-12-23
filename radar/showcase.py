@@ -1,4 +1,5 @@
 """The public results page in docs/: writes its numbers (data.js), its charts and architecture drawing (charts.js, machine.js) and the pictures at the top of the README."""
+import hashlib
 import json
 import re
 import textwrap
@@ -79,6 +80,10 @@ def write(docs: dict, out: Path = ROOT / "docs") -> int:
     for name in ("charts.js", "machine.js"):  # the same code as on the site, as plain scripts
         code = re.sub(r"^import .*\n", "", (ROOT / "web" / name).read_text("utf-8"), flags=re.M).replace("\nexport function ", "\nfunction ")
         (out / name).write_text(f"// Copied from web/{name} by radar/showcase.py. Change it there.\n{code}", encoding="utf-8", newline="\n")
+    page = out / "index.html"
+    if page.exists():  # a new address for each changed file, so a browser never mixes the new page with a file it kept from before
+        stamp = lambda m: f'<script src="{m[1]}?v={hashlib.sha256((out / m[1]).read_bytes()).hexdigest()[:10]}">'
+        page.write_text(re.sub(r'<script src="([\w.]+)(?:\?v=\w+)?">', stamp, page.read_text("utf-8")), encoding="utf-8", newline="\n")
     for mode, c in INK.items():
         (out / f"results-{mode}.svg").write_text(_picture(weeks[0], c), encoding="utf-8", newline="\n")
     return len(weeks)

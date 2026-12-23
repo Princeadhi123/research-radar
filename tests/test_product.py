@@ -1,5 +1,6 @@
 """The whole week with a stand-in model, then what readers get."""
 import datetime as dt
+import hashlib
 import json
 import re
 
@@ -592,6 +593,11 @@ def test_the_public_page_shows_every_finished_test(tmp_path):
     assert [p["id"] for p in week["papers"]] == ["1"] and week["studies"][0]["from"] == ["1"] and "</script" not in data
     assert "A &lt; B" in (tmp_path / "results-dark.svg").read_text("utf-8") and "1 of 2 parts agree" in (tmp_path / "results-light.svg").read_text("utf-8")
     assert week["models"] == {"reads": "Reader", "codes": "Coder"}
+    real = (ROOT / "docs" / "index.html").read_text("utf-8")   # a browser that kept an old data.js once showed an empty page
+    links = re.findall(r'<script src="([^"?]+)\?v=(\w+)">', real)
+    assert [n for n, _ in links] == ["data.js", "charts.js", "machine.js"] and real.count("<script src=") == 3
+    for name, version in links:
+        assert hashlib.sha256((ROOT / "docs" / name).read_bytes()).hexdigest().startswith(version), "run: python -m radar.cli page"
     for name in ("charts.js", "machine.js"):
         copy = (tmp_path / name).read_text("utf-8")
         assert not re.search(r"^(export|import) ", copy, re.M) and (ROOT / "docs" / name).read_text("utf-8") == copy, "run: python -m radar.cli page"

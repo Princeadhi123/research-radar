@@ -116,9 +116,9 @@ figure.chart{margin:0}.chart figcaption{font:600 16px/1.35 var(--ui);margin-bott
 <div id="tip" role="status" hidden></div>
 <noscript><p class="band">This page draws its results with JavaScript. Please turn it on, or read the README on GitHub.</p></noscript>
 
-<script src="data.js"></script>
-<script src="charts.js"></script>
-<script src="machine.js"></script>
+<script src="data.js?v=de2445c252"></script>
+<script src="charts.js?v=810e4b5f51"></script>
+<script src="machine.js?v=dd63bb2ecc"></script>
 <script>
 {
 const $=id=>document.getElementById(id),W=RADAR.weeks;
@@ -183,16 +183,16 @@ function all(){
 
 $('f-week').hidden=W.length<2;seg('week',W.map(w=>[w.week,no(w)]),st.week,v=>{st.week=v;st.pick=null;all()});
 seg('kind',[['papers','Papers'],['studies','New studies']],st.kind,v=>{st.kind=v;st.pick=null;draw()});
+all();
 const STEPS=[['Find','Asks 13 sources for last week’s papers and picks the best three in each field.','The finalists are compared five times, in different orders.','M4 10.500a6.500 6.500 0 1 0 13 0a6.500 6.500 0 1 0-13 0M15.500 15.500L21 21'],
 ['Read','Explains each paper in plain words, with charts of its own numbers.','Every number is looked up in the paper.','M12 6.500C10 5 7 4.500 3.500 5v13.500c3.500-.5 6.500 0 8.500 1.500c2-1.500 5-2 8.500-1.500V5C17 4.500 14 5 12 6.500zM12 6.500V20'],
 ['Test','Writes a small program that tests the main claim, and runs it in a sealed box without internet.','The rule for passing is set before the result, and the test is repeated.','M4 8l8-4.500L20 8v8.500L12 21l-8-4.500zM4 8l8 4.500L20 8M12 12.500V21'],
 ['Look for gaps','Finds questions the papers leave open and plans a study for each.','Two searches look for studies that already have the answer.','M2.500 8.200H8v7.600H2.500zM16 8.200h5.500v7.600H16zM10.800 8.200h.1M13.200 8.200h.1M10.800 15.800h.1M13.200 15.800h.1'],
 ['Try','Runs a small first version of each study and drafts the paper.','Numbers in the draft that came from nowhere are marked.','M9 3.500h6M10.200 3.500v6L5 18.300a1.700 1.700 0 0 0 1.500 2.700h11a1.700 1.700 0 0 0 1.500-2.700L13.800 9.500v-6M7.800 14.500h8.400']];
 $('route').append(...STEPS.map(([name,does,check,d],i)=>h('li',{},h('span',{class:'stop'},s('svg',{viewBox:'0 0 24 24','aria-hidden':'true'},s('path',{d}))),h('div',{},h('h3',{},`${i+1}. ${name}`),h('p',{},does),h('p',{},check)))));
-{const w=W[0],names=[...new Set(w.fields.flatMap(f=>f.sources.map(x=>x.name)))],reads=model(w.models.reads)||'One AI model';
-$('machine').append(...machine(parts(names,reads,model(w.models.codes)||reads)))}
+{const w=W[0],names=[...new Set(w.fields.flatMap(f=>f.sources.map(x=>x.name)))],reads=model(w.models?.reads)||'One AI model';
+$('machine').append(...machine(parts(names,reads,model(w.models?.codes)||reads)))}
 $('w-text').append(...RADAR.workers.text.map(t=>h('p',{style:'margin-top:12px'},t)));$('w-chart').append(...RADAR.workers.charts.map(c=>chart(c)));
-all();
 }
 </script>
 </body>
