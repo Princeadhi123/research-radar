@@ -44,9 +44,10 @@ figure.chart{margin:0}.chart figcaption{font:600 16px/1.35 var(--ui);margin-bott
 .scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:8px 14px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}th{font-weight:600;color:var(--soft)}.n{text-align:right;font-variant-numeric:tabular-nums}
 #tip{position:fixed;z-index:9;pointer-events:none;background:var(--ink);color:var(--page);font-size:14px;line-height:1.4;padding:7px 10px;border-radius:4px;max-width:280px}
 .two{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:28px 56px;align-items:start}.funnel{list-style:none;margin:0;padding:0}.funnel li{padding:14px 0;border-top:1px solid var(--line)}.funnel b{display:block;font:600 34px/1.1 var(--head)}
-.route{list-style:none;margin:26px 0 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}.route li{position:relative;padding-right:24px}
-.stop{display:grid;place-items:center;width:68px;height:68px;border:2.5px solid var(--pen);border-radius:50%;background:var(--page);position:relative;z-index:1;margin-bottom:14px}.stop svg{width:33px;fill:none;stroke:var(--pen);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.route li:not(:last-child)::before{content:"";position:absolute;left:68px;right:0;top:33px;border-top:2.5px solid var(--pen)}.route p{font-size:15.5px;margin-top:6px}.route p+p{color:var(--soft);font-size:15px}
+.route{list-style:none;margin:26px 0 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}.route>li{position:relative;padding-right:26px}
+.stop{display:grid;place-items:center;width:74px;height:74px;border:2.5px solid var(--pen);border-radius:50%;background:var(--sheet);margin-bottom:16px}.stop svg{width:35px;fill:none;stroke:var(--pen);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.route>li:not(:last-child)::before{content:"";position:absolute;left:74px;right:14px;top:36px;border-top:2.5px solid var(--pen)}.route>li:not(:last-child)::after{content:"";position:absolute;right:15px;top:32px;width:10px;height:10px;border:solid var(--pen);border-width:2.5px 2.5px 0 0;transform:rotate(45deg)}
+.route p{font-size:15.5px;line-height:1.5;margin:6px 0 14px}.rounds{font-size:15.5px;line-height:1.5;margin:-7px 0 14px;padding-left:19px}.route dl{margin:0;font-size:14.7px;line-height:1.45}.route dt{color:var(--soft)}.route dd{margin:0 0 10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:26px 40px}.grid p{margin-top:6px}ul.plain{margin:0;padding-left:20px;max-width:80ch}ul.plain li{margin-bottom:8px}
 /* the machine, as on the site */
 .walk{display:flex;flex-wrap:wrap;gap:8px;font-size:15px}.walk button{font:inherit;color:var(--ink);background:var(--page);border:1px solid var(--axis);border-radius:4px;padding:6px 12px;min-height:36px;cursor:pointer}.walk button:hover{border-color:var(--pen)}.walk [aria-pressed=true]{background:var(--pen);border-color:var(--pen);color:var(--page)}
@@ -61,7 +62,7 @@ figure.chart{margin:0}.chart figcaption{font:600 16px/1.35 var(--ui);margin-bott
 @media(prefers-reduced-motion:no-preference){.part,.wires path{transition:opacity .2s}}
 @media(max-width:960px){.plan{display:block;padding:0}.plan .frame,.wires{display:none}.where{margin:24px 0 11px}.w-in{background:none}.part{margin-bottom:11px}.talks{position:static;width:auto;height:auto;clip-path:none;font-size:13.8px;color:var(--soft);margin-top:7px}.walking .part:not(.on){display:none}}
 @media(max-width:900px){.look,.two{grid-template-columns:minmax(0,1fr)}.look>div{position:static}
-.route{grid-template-columns:minmax(0,1fr)}.route li{display:grid;grid-template-columns:68px minmax(0,1fr);gap:20px;padding:0 0 26px}.route li:not(:last-child)::before{left:33px;right:auto;top:68px;bottom:0;border:0;border-left:2.5px solid var(--pen)}}
+.route{grid-template-columns:minmax(0,1fr)}.route>li{display:grid;grid-template-columns:74px minmax(0,1fr);gap:22px;padding:0 0 28px}.route h3{margin-top:6px}.route>li:not(:last-child)::before{left:36px;right:auto;top:74px;bottom:8px;border:0;border-left:2.5px solid var(--pen)}.route>li:not(:last-child)::after{left:32px;right:auto;top:auto;bottom:8px;transform:rotate(135deg)}}
 </style>
 </head>
 <body>
@@ -91,7 +92,7 @@ figure.chart{margin:0}.chart figcaption{font:600 16px/1.35 var(--ui);margin-bott
 
 <section class="band" id="steps"><div class="in"><h2>Five steps, every week, without help</h2>
 <p class="sub">A clock on the server starts a new week every Tuesday. Each step waits in a job list until a worker takes it.</p>
-<ol class="route" id="route"></ol></div></section>
+<div id="route"></div></div></section>
 
 <section class="band wash" id="server"><div class="in"><h2>The machine behind it</h2>
 <p class="sub">Choose a step to see which parts work together.</p><div id="machine"></div></div></section>
@@ -118,7 +119,7 @@ figure.chart{margin:0}.chart figcaption{font:600 16px/1.35 var(--ui);margin-bott
 
 <script src="data.js?v=de2445c252"></script>
 <script src="charts.js?v=810e4b5f51"></script>
-<script src="machine.js?v=dd63bb2ecc"></script>
+<script src="machine.js?v=c67dcf3597"></script>
 <script>
 {
 const $=id=>document.getElementById(id),W=RADAR.weeks;
@@ -184,13 +185,8 @@ function all(){
 $('f-week').hidden=W.length<2;seg('week',W.map(w=>[w.week,no(w)]),st.week,v=>{st.week=v;st.pick=null;all()});
 seg('kind',[['papers','Papers'],['studies','New studies']],st.kind,v=>{st.kind=v;st.pick=null;draw()});
 all();
-const STEPS=[['Find','Asks 13 sources for last week’s papers and picks the best three in each field.','The finalists are compared five times, in different orders.','M4 10.500a6.500 6.500 0 1 0 13 0a6.500 6.500 0 1 0-13 0M15.500 15.500L21 21'],
-['Read','Explains each paper in plain words, with charts of its own numbers.','Every number is looked up in the paper.','M12 6.500C10 5 7 4.500 3.500 5v13.500c3.500-.5 6.500 0 8.500 1.500c2-1.500 5-2 8.500-1.500V5C17 4.500 14 5 12 6.500zM12 6.500V20'],
-['Test','Writes a small program that tests the main claim, and runs it in a sealed box without internet.','The rule for passing is set before the result, and the test is repeated.','M4 8l8-4.500L20 8v8.500L12 21l-8-4.500zM4 8l8 4.500L20 8M12 12.500V21'],
-['Look for gaps','Finds questions the papers leave open and plans a study for each.','Two searches look for studies that already have the answer.','M2.500 8.200H8v7.600H2.500zM16 8.200h5.500v7.600H16zM10.800 8.200h.1M13.200 8.200h.1M10.800 15.800h.1M13.200 15.800h.1'],
-['Try','Runs a small first version of each study and drafts the paper.','Numbers in the draft that came from nowhere are marked.','M9 3.500h6M10.200 3.500v6L5 18.300a1.700 1.700 0 0 0 1.500 2.700h11a1.700 1.700 0 0 0 1.500-2.700L13.800 9.500v-6M7.800 14.500h8.400']];
-$('route').append(...STEPS.map(([name,does,check,d],i)=>h('li',{},h('span',{class:'stop'},s('svg',{viewBox:'0 0 24 24','aria-hidden':'true'},s('path',{d}))),h('div',{},h('h3',{},`${i+1}. ${name}`),h('p',{},does),h('p',{},check)))));
 {const w=W[0],names=[...new Set(w.fields.flatMap(f=>f.sources.map(x=>x.name)))],reads=model(w.models?.reads)||'One AI model';
+$('route').append(route(names.length,reads,model(w.models?.codes)||reads));
 $('machine').append(...machine(parts(names,reads,model(w.models?.codes)||reads)))}
 $('w-text').append(...RADAR.workers.text.map(t=>h('p',{style:'margin-top:12px'},t)));$('w-chart').append(...RADAR.workers.charts.map(c=>chart(c)));
 }
