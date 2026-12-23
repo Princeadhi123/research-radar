@@ -1,22 +1,6 @@
 // "How it runs": one week in a picture, the five steps, how a claim is tested, and the machine behind it.
 import { h, s, chart, fmt, hover } from './charts.js';
-import { machine, model, onWidth, parts } from './machine.js';
-
-const STOP = {  // icons for the five steps, drawn with the same pen as the verdicts
-  discover: 'M4 10.500a6.500 6.500 0 1 0 13 0a6.500 6.500 0 1 0-13 0M15.500 15.500L21 21',
-  analyse: 'M12 6.500C10 5 7 4.500 3.500 5v13.500c3.500-.5 6.500 0 8.500 1.500c2-1.500 5-2 8.500-1.500V5C17 4.500 14 5 12 6.500zM12 6.500V20',
-  build: 'M4 8l8-4.500L20 8v8.500L12 21l-8-4.500zM4 8l8 4.500L20 8M12 12.500V21',
-  gaps: 'M2.500 8.200H8v7.600H2.500zM16 8.200h5.500v7.600H16zM10.800 8.200h.1M13.200 8.200h.1M10.800 15.800h.1M13.200 15.800h.1',
-  pilot: 'M9 3.500h6M10.200 3.500v6L5 18.300a1.700 1.700 0 0 0 1.500 2.700h11a1.700 1.700 0 0 0 1.500-2.700L13.800 9.500v-6M7.800 14.500h8.400',
-};
-const steps = (sources, reads, codes) => [
-  ['discover', 'Find', [`Asks ${sources} sources for new papers. Then the AI reads:`, ['the title', 'of every paper'], ['the abstract', 'of the promising ones'], ['the full text', 'of the finalists']],
-    reads, 'Titles are read twice, finalists compared five times.'],
-  ['analyse', 'Read', ['Explains each picked paper in plain words, with charts.'], reads, 'Every number is looked up in the paper.'],
-  ['build', 'Test', ['Writes a small program that tests the main claim.'], codes, 'Runs 4 times in a sealed box, or 9 times if the answers differ.'],
-  ['gaps', 'Look for gaps', ['Finds questions the papers leave open, and plans a study for each.'], reads, 'Searches twice for studies that already have the answer.'],
-  ['pilot', 'Try', ['Runs a small first version of each study and drafts the paper.'], codes === reads ? codes : `${codes}, draft by ${reads.replace('Claude ', '')}`, 'Same sealed box, same repeats.'],
-];
+import { machine, model, onWidth, parts, route } from './machine.js';
 
 const TEST = [
   ['Pick the claim', 'The AI reads the paper and takes the main thing it says.'],
@@ -94,8 +78,7 @@ export async function howPage({ load, show, verdict, pen, VERDICT, count }, newe
       field(w.week, total, finalists, picks), h('p', { class: 'note' }, 'Point at a circle to see the paper, or click to open it. Where a square sits means nothing.')),
 
     h('section', {}, h('h2', {}, 'Five steps, one after the other'),
-      h('ol', { class: 'route' }, steps(names.length, reads, codes).map(([k, name, does, who, check], i) => h('li', {}, h('span', { class: 'stop' }, s('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, s('path', { d: STOP[k] }))),
-        h('div', {}, h('h3', {}, `${i + 1}. ${name}`), h('p', {}, does[0]), does[1] && h('ol', { class: 'rounds' }, does.slice(1).map(([what, which]) => h('li', {}, h('b', {}, what), ` ${which}`))), h('dl', {}, h('dt', {}, 'Done by'), h('dd', {}, who), h('dt', {}, 'Check'), h('dd', {}, check))))))),
+      route(names.length, reads, codes)),
 
     h('section', {}, h('h2', {}, 'Step 3 up close: how a claim is tested'),
       h('p', { class: 'sub' }, 'The AI does not give its opinion of a paper. It writes a small program, and the numbers from that program decide.'),
