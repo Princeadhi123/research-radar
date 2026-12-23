@@ -1,0 +1,269 @@
+{
+  "claim": "The paper trusts its three AI judges on correctness because they caught all 37 planted errors. It calls this an upper bound, since a planted error often clashes with the text around it.",
+  "built": "We trained five tiny neural language models on correct worked exercises in German from mathematics, physics, chemistry and biology. In each of five rounds an early, clumsy copy of one model solves new exercises, and an exact key marks its real mistakes. Three other, longer trained models act as a panel: each flags a text that contains a token it finds very surprising, and the majority decides. The panel reads three kinds of faulty text: the writer's own errors, one error planted by us in a text the panel had passed, and the writer's first slip copied into an otherwise correct solution. For comparison we added a classifier trained on planted errors, and a hand-written rule that cannot calculate and only checks that repeated values agree.",
+  "differences": [
+    "Tiny networks and very short exercises built from eight formulas stand in for large models and real teaching texts.",
+    "The paper's judges see a reference solution. Ours do not; they judge from what they learned.",
+    "In our texts every planted error clashes with another place, because the key values appear twice. In the paper this holds only 'often'. This makes the planted test easier here and favours the paper's claim.",
+    "Each model is a writer once and a judge three times, so the five rounds are not fully independent and the intervals are likely too narrow.",
+    "A first run wrongly marked swapped factors such as 2 · 7 for 7 · 2 as errors. We corrected the marking after seeing that result. The rule and all settings stayed the same, but the gap shrank from 8.5 to the value shown here.",
+    "This is our second published result. The first run, on another set-up with the same seed, gave a gap of 2.5 points (-0.3 to 5.3) and so no verdict. In the sealed container this seed and nine others all gave the verdict shown here, with gaps from 0.0 to 2.2 points. Rule and settings did not change.",
+    "The paper used 37 planted errors and 16 clean controls; we used about 2,500 planted and 1,050 natural errors."
+  ],
+  "verdict": "contradicts",
+  "verdict_reason": "For the fully trained panel, planted errors were not meaningfully easier to catch. The panel caught 100% of planted and 97.8% of natural errors, a gap of 2.2 points (95% interval 0.7 to 3.7; our bar was 5). Outside the rule, the planted test told us little about a checker's quality: after a third of the training the same panel caught 99.9% of planted but only 66.0% of natural errors, and a rule that cannot calculate scored 100% and 46%. The panel also flagged 12.1% of correct solutions, which control texts that had already passed the same panel could never show.",
+  "metrics": [
+    {
+      "name": "Panel: planted minus natural errors caught",
+      "value": 2.2,
+      "unit": "points",
+      "lo": 0.7,
+      "hi": 3.7
+    },
+    {
+      "name": "Panel: writer's slip in a correct text minus natural errors caught",
+      "value": 2.2,
+      "unit": "points",
+      "lo": 0.7,
+      "hi": 3.7
+    },
+    {
+      "name": "Panel: planted errors caught",
+      "value": 100.0,
+      "unit": "%",
+      "lo": 100.0,
+      "hi": 100.0
+    },
+    {
+      "name": "Panel: natural errors caught",
+      "value": 97.8,
+      "unit": "%",
+      "lo": 96.3,
+      "hi": 99.3
+    },
+    {
+      "name": "Panel after a third of its training: natural errors caught",
+      "value": 66.0,
+      "unit": "%",
+      "lo": 56.8,
+      "hi": 75.2
+    },
+    {
+      "name": "Panel: false alarms on correct solutions",
+      "value": 12.1,
+      "unit": "%",
+      "lo": 9.7,
+      "hi": 14.4
+    },
+    {
+      "name": "Classifier: planted errors caught",
+      "value": 51.9,
+      "unit": "%",
+      "lo": 41.5,
+      "hi": 62.3
+    },
+    {
+      "name": "Classifier: natural errors caught",
+      "value": 8.1,
+      "unit": "%",
+      "lo": 4.8,
+      "hi": 11.3
+    },
+    {
+      "name": "Clash rule: planted errors caught",
+      "value": 100.0,
+      "unit": "%",
+      "lo": 100.0,
+      "hi": 100.0
+    },
+    {
+      "name": "Clash rule: natural errors caught",
+      "value": 45.5,
+      "unit": "%",
+      "lo": 35.9,
+      "hi": 55.1
+    },
+    {
+      "name": "Solutions with an error, early writer",
+      "value": 28.0,
+      "unit": "%",
+      "lo": 26.5,
+      "hi": 29.6
+    },
+    {
+      "name": "Solutions with an error, same models after full training",
+      "value": 4.4,
+      "unit": "%",
+      "lo": 3.6,
+      "hi": 5.2
+    }
+  ],
+  "charts": [
+    {
+      "title": "A perfect score on planted errors: reached by the panel and by a rule that cannot calculate",
+      "kind": "dot",
+      "x_label": "Checker",
+      "y_label": "Errors caught",
+      "unit": "%",
+      "series": [
+        {
+          "name": "Planted by us",
+          "points": [
+            {
+              "x": "Panel of 3 judges",
+              "y": 100.0,
+              "lo": 100.0,
+              "hi": 100.0
+            },
+            {
+              "x": "Classifier trained on planted errors",
+              "y": 51.9,
+              "lo": 41.5,
+              "hi": 62.3
+            },
+            {
+              "x": "Clash rule, no arithmetic",
+              "y": 100.0,
+              "lo": 100.0,
+              "hi": 100.0
+            }
+          ]
+        },
+        {
+          "name": "Writer's slip, rest correct",
+          "points": [
+            {
+              "x": "Panel of 3 judges",
+              "y": 100.0,
+              "lo": 100.0,
+              "hi": 100.0
+            },
+            {
+              "x": "Classifier trained on planted errors",
+              "y": 11.6,
+              "lo": 6.2,
+              "hi": 17.0
+            },
+            {
+              "x": "Clash rule, no arithmetic",
+              "y": 100.0,
+              "lo": 100.0,
+              "hi": 100.0
+            }
+          ]
+        },
+        {
+          "name": "Made by the writer",
+          "points": [
+            {
+              "x": "Panel of 3 judges",
+              "y": 97.8,
+              "lo": 96.3,
+              "hi": 99.3
+            },
+            {
+              "x": "Classifier trained on planted errors",
+              "y": 8.1,
+              "lo": 4.8,
+              "hi": 11.3
+            },
+            {
+              "x": "Clash rule, no arithmetic",
+              "y": 45.5,
+              "lo": 35.9,
+              "hi": 55.1
+            }
+          ]
+        }
+      ],
+      "source": "Our rebuild",
+      "note": "Mean and 95% interval over five rounds. The clash rule catches every planted error by design, because each value appears twice in our texts."
+    },
+    {
+      "title": "A barely trained panel already catches the planted errors but misses many of the natural ones",
+      "kind": "line",
+      "x_label": "Training steps of the judges",
+      "y_label": "Errors caught by the panel",
+      "unit": "%",
+      "series": [
+        {
+          "name": "Planted by us",
+          "points": [
+            {
+              "x": 80,
+              "y": 99.9,
+              "lo": 99.7,
+              "hi": 100.0
+            },
+            {
+              "x": 140,
+              "y": 100.0,
+              "lo": 100.0,
+              "hi": 100.0
+            },
+            {
+              "x": 240,
+              "y": 100.0,
+              "lo": 100.0,
+              "hi": 100.0
+            }
+          ]
+        },
+        {
+          "name": "Writer's slip, rest correct",
+          "points": [
+            {
+              "x": 80,
+              "y": 95.6,
+              "lo": 94.4,
+              "hi": 96.7
+            },
+            {
+              "x": 140,
+              "y": 99.9,
+              "lo": 99.6,
+              "hi": 100.0
+            },
+            {
+              "x": 240,
+              "y": 100.0,
+              "lo": 100.0,
+              "hi": 100.0
+            }
+          ]
+        },
+        {
+          "name": "Made by the writer",
+          "points": [
+            {
+              "x": 80,
+              "y": 66.0,
+              "lo": 56.8,
+              "hi": 75.2
+            },
+            {
+              "x": 140,
+              "y": 91.4,
+              "lo": 87.3,
+              "hi": 95.6
+            },
+            {
+              "x": 240,
+              "y": 97.8,
+              "lo": 96.3,
+              "hi": 99.3
+            }
+          ]
+        }
+      ],
+      "source": "Our rebuild",
+      "note": "Mean and 95% interval over five rounds. The planted test is already at its ceiling while the judges still improve on real mistakes."
+    }
+  ],
+  "seed": 20261223,
+  "runtime_s": 13.1,
+  "repeats": {
+    "contradicts": 10,
+    "inconclusive": 1
+  }
+}

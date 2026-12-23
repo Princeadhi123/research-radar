@@ -1,0 +1,274 @@
+{
+  "claim": "When a user reads only part of each reply, moving the part they care about to the top, with no change of wording, wins back most of the lost success. This works only if the prediction of that part is precise.",
+  "built": "2483 SciQ science passages, each with a question a crowd worker wrote after reading it. The sentence holding the answer stands for the user's focus. A word-matching reader sees the first 40% of the words and picks one of four answers. We compare the original order with one sentence moved to the top: random, last, a trained predictor's pick, or the true focus. The predictor sees layout and wording cues only, never the question, and is tested on passages it was not trained on (5 seeds, 5 folds). On 200 passages we also take picks from the real attention weights of a small language encoder (MiniLM).",
+  "differences": [
+    "One passage and one question, not a multi-turn chat. The reader cannot ask again, so we measure no saved turns.",
+    "The people are crowd workers writing exam questions about textbook passages, not users replying to an assistant.",
+    "The reader matches words. It is not a language model, and it does no task beyond answering one question.",
+    "The predictor is a small tree model on surface cues, not one of the eight large models in the paper.",
+    "The focus is the only sentence with the answer, so 'true focus first' is close to a guaranteed win. Tests C and D are the informative ones.",
+    "MiniLM is a sentence encoder and is not chat-tuned. Its attention weights are the model's own, not human attention."
+  ],
+  "verdict": "partly",
+  "verdict_reason": "Rule fixed in advance. A holds: reading only 40% costs 21.9 points. B holds: putting the right sentence first changes success by +24.6 points (113% of the loss). C fails: a trained predictor, right 42% of the time, changes it by +0.2 [-0.3, 0.6]. D holds: random first -4.5, last first -7.9. Why C fails: the predictor mostly names the opening sentence, which is already on top. It moves a sentence in 17% of passages and is right 39% of those times.",
+  "metrics": [
+    {
+      "name": "Success lost by reading only the first 40%",
+      "value": 21.86,
+      "unit": "points",
+      "lo": 20.33,
+      "hi": 23.29
+    },
+    {
+      "name": "Gain from true focus first, against original order",
+      "value": 24.62,
+      "unit": "points",
+      "lo": 23.2,
+      "hi": 25.95
+    },
+    {
+      "name": "Gain from trained predictor's pick first",
+      "value": 0.16,
+      "unit": "points",
+      "lo": -0.3,
+      "hi": 0.6
+    },
+    {
+      "name": "Gain from a random sentence first",
+      "value": -4.48,
+      "unit": "points",
+      "lo": -5.45,
+      "hi": -3.55
+    },
+    {
+      "name": "Gain from the last sentence first",
+      "value": -7.88,
+      "unit": "points",
+      "lo": -9.52,
+      "hi": -6.3
+    },
+    {
+      "name": "Break-even: how often a random pick must be right before moving it pays",
+      "value": 33.05,
+      "unit": "%",
+      "lo": 30.64,
+      "hi": 35.46
+    },
+    {
+      "name": "Trained predictor: picks the true focus",
+      "value": 42.01,
+      "unit": "%",
+      "lo": 40.21,
+      "hi": 43.82
+    },
+    {
+      "name": "Trained predictor when it moves a sentence: is right (added after first run)",
+      "value": 39.29,
+      "unit": "%",
+      "lo": 35.1,
+      "hi": 43.17
+    },
+    {
+      "name": "Always the first sentence: picks the true focus",
+      "value": 39.11,
+      "unit": "%",
+      "lo": 37.21,
+      "hi": 41.04
+    },
+    {
+      "name": "MiniLM attention: picks the true focus (200 passages)",
+      "value": 40.0,
+      "unit": "%",
+      "lo": 33.5,
+      "hi": 46.5
+    },
+    {
+      "name": "Gain from MiniLM attention's pick first (200 passages)",
+      "value": 1.0,
+      "unit": "points",
+      "lo": -1.62,
+      "hi": 3.75
+    },
+    {
+      "name": "Trained predictor's gain, mean of seeds (interval = lowest and highest seed)",
+      "value": 0.16,
+      "unit": "points",
+      "lo": -0.03,
+      "hi": 0.36
+    }
+  ],
+  "charts": [
+    {
+      "title": "Only the true focus beats leaving the text alone; a trained guess gains almost nothing",
+      "kind": "dot",
+      "x_label": "What the reader sees",
+      "y_label": "Questions answered correctly",
+      "unit": "%",
+      "series": [
+        {
+          "name": "Reader success",
+          "points": [
+            {
+              "x": "Full text",
+              "y": 89.9,
+              "lo": 88.8,
+              "hi": 90.9
+            },
+            {
+              "x": "40%, original order",
+              "y": 68.0,
+              "lo": 66.6,
+              "hi": 69.5
+            },
+            {
+              "x": "40%, last first",
+              "y": 60.1,
+              "lo": 58.7,
+              "hi": 61.7
+            },
+            {
+              "x": "40%, random first",
+              "y": 63.5,
+              "lo": 62.4,
+              "hi": 64.7
+            },
+            {
+              "x": "40%, predicted first",
+              "y": 68.2,
+              "lo": 66.8,
+              "hi": 69.6
+            },
+            {
+              "x": "40%, true focus first",
+              "y": 92.6,
+              "lo": 91.8,
+              "hi": 93.5
+            }
+          ]
+        }
+      ],
+      "source": "Our rebuild",
+      "note": "Bars are 95% intervals over passages. Guessing with no evidence scores 25%."
+    },
+    {
+      "title": "If hits and misses were random, a pick would have to be right about 33% of the time to pay",
+      "kind": "line",
+      "x_label": "How often the moved sentence is the right one (%)",
+      "y_label": "Questions answered correctly",
+      "unit": "%",
+      "series": [
+        {
+          "name": "One sentence moved to the top",
+          "points": [
+            {
+              "x": 0.0,
+              "y": 55.9,
+              "lo": 54.6,
+              "hi": 57.2
+            },
+            {
+              "x": 25.0,
+              "y": 65.1,
+              "lo": 64.0,
+              "hi": 66.1
+            },
+            {
+              "x": 50.0,
+              "y": 74.2,
+              "lo": 73.4,
+              "hi": 75.1
+            },
+            {
+              "x": 75.0,
+              "y": 83.4,
+              "lo": 82.7,
+              "hi": 84.2
+            },
+            {
+              "x": 100.0,
+              "y": 92.6,
+              "lo": 91.8,
+              "hi": 93.5
+            }
+          ]
+        },
+        {
+          "name": "Original order",
+          "points": [
+            {
+              "x": 0.0,
+              "y": 68.0,
+              "lo": 66.6,
+              "hi": 69.5
+            },
+            {
+              "x": 100.0,
+              "y": 68.0,
+              "lo": 66.6,
+              "hi": 69.5
+            }
+          ]
+        }
+      ],
+      "source": "Our rebuild",
+      "note": "The ends (always wrong, always right) are measured. Points between are the exact mix of the two."
+    },
+    {
+      "title": "Without seeing the question, the best guess finds the focus only 42% of the time",
+      "kind": "dot",
+      "x_label": "Way of guessing",
+      "y_label": "Guess is the true focus",
+      "unit": "%",
+      "series": [
+        {
+          "name": "Top guess is right",
+          "points": [
+            {
+              "x": "Random",
+              "y": 19.1,
+              "lo": 18.9,
+              "hi": 19.3
+            },
+            {
+              "x": "Always last",
+              "y": 11.0,
+              "lo": 9.7,
+              "hi": 12.2
+            },
+            {
+              "x": "Always first",
+              "y": 39.1,
+              "lo": 37.2,
+              "hi": 41.0
+            },
+            {
+              "x": "MiniLM attention",
+              "y": 40.0,
+              "lo": 33.5,
+              "hi": 46.5
+            },
+            {
+              "x": "MiniLM gist",
+              "y": 24.0,
+              "lo": 18.0,
+              "hi": 29.5
+            },
+            {
+              "x": "Trained predictor",
+              "y": 42.0,
+              "lo": 40.2,
+              "hi": 43.8
+            }
+          ]
+        }
+      ],
+      "source": "Our rebuild",
+      "note": "MiniLM rows use 200 passages, the rest all 2483. No method sees the question. When the focus is not the opening sentence, the trained predictor finds it 11% of the time."
+    }
+  ],
+  "seed": 0,
+  "runtime_s": 35.6,
+  "repeats": {
+    "partly": 3
+  }
+}

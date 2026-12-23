@@ -1,0 +1,158 @@
+[
+  {
+    "title": "How many AI-in-the-classroom results survive once classmates are allowed to resemble each other?",
+    "question": "Among published studies that gave an AI chat tool to whole classes and compared learning, what share of the significant results still exclude zero when the similarity between classmates (the ICC) is 0.05, 0.10 or 0.15?",
+    "why_open": "This paper is open about using whole classes, but its p values treat students as independent, and it does not say how much class similarity its result could absorb. In our rebuild the answer was an ICC of about 0.06 for Study 1 and 0.09 for Study 2. Nobody can tell from one paper whether that is typical. If many studies break at such low values, a pile of small classroom trials gives a false sense of certainty in both directions. The check itself is well known: Hedges and Hedberg describe it, and the What Works Clearinghouse applies it to single studies. Our arXiv searches, including nine for the pilot, found nobody who has run it across studies of AI chat tools. We did not search education journals, where such an audit may exist.",
+    "evidence": [
+      {
+        "arxiv_id": "2612.22620",
+        "says": "One class per condition in each study (26 and 28 students, then 27 and 27), Welch t tests on individual students, and intact classes named as a limit without a number attached (Method, Table 2, Limitations)."
+      },
+      {
+        "arxiv_id": "2612.22620",
+        "says": "The Study 2 classes differed by 19.3 points on the pretest, before the activity began (Table 2). That is larger than either post-test gap."
+      }
+    ],
+    "hypotheses": [
+      "More than half of the significant results from studies with one or two classes per condition include zero at ICC 0.10.",
+      "Studies that randomise students inside a class report smaller average effects than studies that assign whole classes.",
+      "Fewer than one in four whole-class studies mention the problem or report an ICC."
+    ],
+    "design": [
+      {
+        "title": "Pilot on one CPU",
+        "detail": "Take 15 to 20 open-access papers that print means, SDs, class counts and sample sizes. Run the break-even function from our script on each. This needs no student data and takes seconds to compute."
+      },
+      {
+        "title": "Fix the rules first",
+        "detail": "Register the search terms, inclusion rules and ICC values before extracting anything, so that the sample is not picked to make a point."
+      },
+      {
+        "title": "Full sample",
+        "detail": "Search arXiv, ERIC and the main learning-technology venues. Two people extract each study separately and compare notes. This step needs people, not computing."
+      },
+      {
+        "title": "Main analysis",
+        "detail": "For each result, compute the ICC at which its interval reaches zero. Report the share that survives at 0.05, 0.10 and 0.15, split by number of classes and by whether the AI helped or hurt."
+      },
+      {
+        "title": "Ground the ICC",
+        "detail": "Ask authors for class-level scores and estimate real ICCs for short AI lessons at university level. Existing planning values come mostly from schools."
+      },
+      {
+        "title": "Give it away",
+        "detail": "Release the table and a small calculator that authors and reviewers can use with published summary numbers."
+      }
+    ],
+    "contribution": "A first map of how sturdy the classroom evidence on AI tools is, a simple number any reader can compute from a published table, and ICC values that people planning university AI trials can use.",
+    "closest_work": [
+      {
+        "title": "Intraclass Correlation Values for Planning Group Randomized Trials in Education",
+        "url": "https://www.ipr.northwestern.edu/documents/working-papers/2006/IPR-WP-06-12.pdf",
+        "difference": "Lists how alike pupils in American schools are, and suggests using the values to test whether a result that ignored classes would still hold. That is our check, but it is not applied to a set of studies, and it predates AI chat tools."
+      },
+      {
+        "title": "Comment on \"Examining the effect of counter-narratives about physics on women's physics career intentions\"",
+        "url": "https://arxiv.org/abs/2305.14156",
+        "difference": "Makes the same argument about one trial of physics lessons: its intervals were too narrow because classes were ignored. It covers one study, not many, and no AI."
+      },
+      {
+        "title": "Experimental Evidence on the Learning Impact of Generative AI",
+        "url": "https://arxiv.org/abs/2607.08849",
+        "difference": "A single randomised experiment on AI access and learning, not an audit of many studies. It is useful as a contrast case because it finds gains from AI. We read the abstract only."
+      }
+    ],
+    "risks": [
+      "Ignoring class structure is a well-known mistake in education research, so reviewers will ask what is new. The answer has to be the AI literature and the measured ICCs.",
+      "Many papers do not say how many classes they used, which could leave a small and unusual sample.",
+      "With one class per condition no ICC can be estimated, so conclusions depend on the assumed range."
+    ],
+    "venues": [
+      "Learning @ Scale",
+      "LAK",
+      "Computers & Education",
+      "Journal of Research on Educational Effectiveness"
+    ],
+    "novelty": 3,
+    "feasibility": 5,
+    "impact": 4
+  },
+  {
+    "title": "Does switching the AI off before class ends close the test gap?",
+    "question": "When students in the same class are randomly assigned, does replacing the last 15 of 40 minutes of AI support with work on their own raise scores on new questions, and does it help more with a guided mode than with an ordinary chatbot?",
+    "why_open": "The paper suggests planned breaks without AI, but never tests one: both AI conditions kept the tool open for the full 40 minutes. It also cannot say why the guided class fell behind. The dialogue may have eaten the time, or students may never have practised alone. A switch-off point tests the second idea directly. Randomising students inside each class removes the main weakness of the original design, because both halves share the same room, hour and instructor. In our simulation, 54 students split this way would detect a gap of about 15 points in roughly 93% of trials.",
+    "evidence": [
+      {
+        "arxiv_id": "2612.22620",
+        "says": "The discussion proposes AI-off checkpoints and planned moves to independent work. Neither was part of the two studies."
+      },
+      {
+        "arxiv_id": "2612.22620",
+        "says": "Guided Learning led by 14.4 points on the Study 2 worksheet and trailed by 16.5 on the test straight afterwards (Table 2)."
+      },
+      {
+        "arxiv_id": "2612.22620",
+        "says": "Four teams called the mode wordy, and students said extra turns used up the fixed 40 minutes (Results, Verbosity and Pacing)."
+      }
+    ],
+    "hypotheses": [
+      "Students whose AI is switched off early score higher on new questions than students who keep it, whichever mode they used.",
+      "The benefit of switching off is larger for the guided mode than for the ordinary mode.",
+      "Switching off lowers the worksheet score, so the worksheet and the test rank the conditions in opposite order."
+    ],
+    "design": [
+      {
+        "title": "Pilot on one CPU",
+        "detail": "Simulate the trial from this paper's spreads (SD about 15.5 points). By the standard formula, a 7-point effect of switching off needs about 156 students in total for 80% power. Check this with drop-out and with ceiling effects."
+      },
+      {
+        "title": "Four groups inside every class",
+        "detail": "Cross two choices: guided or ordinary mode, and AI for 40 minutes or AI for 25 minutes followed by 15 alone. Assign students at random within each class."
+      },
+      {
+        "title": "Reuse the public materials",
+        "detail": "The authors posted their pretests, worksheets and tests. Add questions so that few students score near zero or near the top. Have someone other than the teacher write the new ones."
+      },
+      {
+        "title": "Measure twice",
+        "detail": "Give an unaided test right after class and again one week later. The main outcome, fixed in advance, is the score on new questions in the first test."
+      },
+      {
+        "title": "Keep the chats",
+        "detail": "With consent, save each conversation and mark who produced each worksheet answer first, the student or the AI. Test whether that explains the gap."
+      },
+      {
+        "title": "Analyse as assigned",
+        "detail": "Compare groups within class, adjust for pretest, and report the effect of switching off, the effect of mode, and their interaction with intervals."
+      }
+    ],
+    "contribution": "A causal test of a cheap change any teacher can make, and evidence on whether the drop after AI support comes from the style of the AI or from never practising without it.",
+    "closest_work": [
+      {
+        "title": "Experimental Evidence on the Learning Impact of Generative AI",
+        "url": "https://arxiv.org/abs/2607.08849",
+        "difference": "Randomised undergraduates to do a timed essay task with or without AI and tested them unaided, right away and a week later. It found gains, not losses. The abstract describes no switch-off point and no guided mode, so it does not answer this question. We read the abstract only."
+      },
+      {
+        "title": "Effective Personalized AI Tutors via LLM-Guided Reinforcement Learning",
+        "url": "https://arxiv.org/abs/2608.16907",
+        "difference": "Randomised students in ten Taipei high schools to a fixed or an adaptive order of practice problems beside a chatbot, and saw higher unassisted exam scores with the adaptive order. It varies problem order, not when the AI is removed. We read the abstract only."
+      }
+    ],
+    "risks": [
+      "Students sit side by side, so those without AI may look at a neighbour's screen. Seating plans or separate rooms would be needed.",
+      "The interaction between mode and switch-off needs about four times as many students as a main effect of the same size.",
+      "The product can change during the study, and the mode cannot be frozen from outside.",
+      "It needs ethics approval and willing instructors. Only the planning step runs on a computer."
+    ],
+    "venues": [
+      "AIED",
+      "Learning @ Scale",
+      "EAAI",
+      "Computers & Education"
+    ],
+    "novelty": 4,
+    "feasibility": 3,
+    "impact": 4
+  }
+]

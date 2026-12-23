@@ -1,0 +1,333 @@
+{
+  "headline": "Ten AI models checked German science texts: the best missed almost nothing, the weakest failed four in ten",
+  "summary": [
+    "MIRA-MINT is a set of 280 checked exercises and texts in German for maths, physics, chemistry and biology in grades 7 to 10. It tests whether AI models can write teaching material and whether they can spot mistakes in it.",
+    "Ten models took part without internet access. The four commercial ones fully solved 96 to 100% of the texts in the error-finding task. Models that run on a laptop solved 60 to 94%. The best laptop model kept up when explaining a pupil's misconception.",
+    "Most of the grading was done by three other AI models. The author tested these graders with care and found weak spots: a badly worded grading rule, a human reference that shifted within weeks, and accuracy scores that may favour short answers."
+  ],
+  "problem": "Teachers already use AI to write exercises and to revise old texts. People say that AI makes mistakes, but few have measured how many, for which model, and in German. Without such numbers a school cannot tell which model is good enough, or how closely its output must be checked. The paper also asks whether AI graders can be trusted to do the measuring.",
+  "steps": [
+    {
+      "title": "Build the test items",
+      "detail": "An AI model drafted 280 items in five task types. A second AI model checked facts and wording. The author looked at each report and change list before accepting an item. 40 items stay secret so that future models cannot train on them."
+    },
+    {
+      "title": "Hide errors and traps in short texts",
+      "detail": "The error-finding task has 100 short textbook passages with 168 errors in total. 119 are plainly false and 49 used to be true but are out of date. Another 92 true statements look suspicious on purpose."
+    },
+    {
+      "title": "Let ten models answer",
+      "detail": "Four models ran on a laptop, two open models in the cloud, and four were commercial. All received the same German instructions and had no access to outside sources."
+    },
+    {
+      "title": "Grade with three AI judges",
+      "detail": "Three models from different companies graded every open answer against a checklist made for that item. The majority or the middle value counted. One task type, matching exercises to learning goals, was scored automatically."
+    },
+    {
+      "title": "Check the judges",
+      "detail": "The author rated 100 answers by hand and 40 of them again after 22 days. In a second test one error was planted in each of 37 answers to see whether the judges noticed. Two bias checks looked at answer length and at judges favouring their own model family."
+    }
+  ],
+  "key_numbers": [
+    {
+      "value": "96 to 100%",
+      "label": "of the 100 texts fully solved by the four commercial models in the error-finding task",
+      "where": "Table 4, A4 strict (all)"
+    },
+    {
+      "value": "60 to 94%",
+      "label": "of the same texts fully solved by the four models that run on a laptop",
+      "where": "Table 4, A4 strict (all)"
+    },
+    {
+      "value": "37 of 37",
+      "label": "planted errors noticed by the judge panel, with no false alarm on 16 unchanged answers",
+      "where": "Section 5.3"
+    },
+    {
+      "value": "26 to 35%",
+      "label": "of the author's own ratings stayed the same when they rated the same answers again after 22 days",
+      "where": "Table 2 and Section 5.1"
+    },
+    {
+      "value": "0.27 to 0.91",
+      "label": "agreement of judges and human on one point after a grading rule that contradicted the task was reworded",
+      "where": "Section 5.2"
+    }
+  ],
+  "charts": [
+    {
+      "title": "Commercial models solve nearly every error-finding text; laptop models range from 60 to 94%",
+      "kind": "dot",
+      "x_label": "Model",
+      "y_label": "Texts fully solved",
+      "unit": "%",
+      "series": [
+        {
+          "name": "Commercial",
+          "points": [
+            {
+              "x": "GPT-6.1 Sol",
+              "y": 100,
+              "lo": 100,
+              "hi": 100
+            },
+            {
+              "x": "Claude Sonnet 5.5",
+              "y": 98,
+              "lo": 95,
+              "hi": 100
+            },
+            {
+              "x": "Gemini 3.8 Flash",
+              "y": 97,
+              "lo": 93,
+              "hi": 100
+            },
+            {
+              "x": "GPT-6 Luna",
+              "y": 96,
+              "lo": 92,
+              "hi": 99
+            }
+          ]
+        },
+        {
+          "name": "Open, in the cloud",
+          "points": [
+            {
+              "x": "Gemma 4 31B",
+              "y": 92,
+              "lo": 86,
+              "hi": 97
+            },
+            {
+              "x": "gpt-oss-120b",
+              "y": 87,
+              "lo": 80,
+              "hi": 93
+            }
+          ]
+        },
+        {
+          "name": "Open, on a laptop",
+          "points": [
+            {
+              "x": "Qwen3.6-35B-A3B",
+              "y": 94,
+              "lo": 89,
+              "hi": 98
+            },
+            {
+              "x": "Gemma 4 12B",
+              "y": 85,
+              "lo": 78,
+              "hi": 92
+            },
+            {
+              "x": "gpt-oss-20b",
+              "y": 74,
+              "lo": 65,
+              "hi": 82
+            },
+            {
+              "x": "Ministral 3 14B",
+              "y": 60,
+              "lo": 50,
+              "hi": 69
+            }
+          ]
+        }
+      ],
+      "source": "Table 4 of the paper, column A4 strict (all)",
+      "note": "Solved means every error found and corrected and no false alarm. Bars are 95% intervals over the 100 texts."
+    },
+    {
+      "title": "Weaker models lose more in the strict score than in the share of errors they find",
+      "kind": "bar",
+      "x_label": "Model",
+      "y_label": "Share",
+      "unit": "%",
+      "series": [
+        {
+          "name": "Errors found",
+          "points": [
+            {
+              "x": "GPT-6.1 Sol",
+              "y": 100.0
+            },
+            {
+              "x": "Qwen3.6-35B-A3B",
+              "y": 99.4
+            },
+            {
+              "x": "gpt-oss-120b",
+              "y": 98.8
+            },
+            {
+              "x": "Gemma 4 12B",
+              "y": 94.6
+            },
+            {
+              "x": "gpt-oss-20b",
+              "y": 91.7
+            },
+            {
+              "x": "Ministral 3 14B",
+              "y": 82.7
+            }
+          ]
+        },
+        {
+          "name": "Errors found and corrected",
+          "points": [
+            {
+              "x": "GPT-6.1 Sol",
+              "y": 100.0
+            },
+            {
+              "x": "Qwen3.6-35B-A3B",
+              "y": 96.4
+            },
+            {
+              "x": "gpt-oss-120b",
+              "y": 94.0
+            },
+            {
+              "x": "Gemma 4 12B",
+              "y": 91.1
+            },
+            {
+              "x": "gpt-oss-20b",
+              "y": 85.7
+            },
+            {
+              "x": "Ministral 3 14B",
+              "y": 79.2
+            }
+          ]
+        },
+        {
+          "name": "Texts fully solved",
+          "points": [
+            {
+              "x": "GPT-6.1 Sol",
+              "y": 100
+            },
+            {
+              "x": "Qwen3.6-35B-A3B",
+              "y": 94
+            },
+            {
+              "x": "gpt-oss-120b",
+              "y": 87
+            },
+            {
+              "x": "Gemma 4 12B",
+              "y": 85
+            },
+            {
+              "x": "gpt-oss-20b",
+              "y": 74
+            },
+            {
+              "x": "Ministral 3 14B",
+              "y": 60
+            }
+          ]
+        }
+      ],
+      "source": "Tables 4 and 6 of the paper",
+      "note": "Six of the ten models. The first two shares count single errors, the third counts whole texts, so one slip or false alarm fails a text."
+    },
+    {
+      "title": "On a second look the author agreed less with themselves than the AI judges had with the first look",
+      "kind": "bar",
+      "x_label": "What was rated",
+      "y_label": "Agreement (AC2, 1 is perfect)",
+      "series": [
+        {
+          "name": "Judges and author, first round",
+          "points": [
+            {
+              "x": "Fits the goal",
+              "y": 0.9
+            },
+            {
+              "x": "Fits the grade",
+              "y": 0.84
+            },
+            {
+              "x": "Supports learning",
+              "y": 0.71
+            }
+          ]
+        },
+        {
+          "name": "Author and author, 22 days later",
+          "points": [
+            {
+              "x": "Fits the goal",
+              "y": 0.6
+            },
+            {
+              "x": "Fits the grade",
+              "y": 0.61
+            },
+            {
+              "x": "Supports learning",
+              "y": 0.63
+            }
+          ]
+        }
+      ],
+      "source": "Table 2 of the paper",
+      "note": "The two comparisons cover different numbers of answers: 66 to 100 for the judges, 26 to 40 for the repeat."
+    }
+  ],
+  "strengths": [
+    "It tests both writing and checking of teaching material, in German and across four school subjects.",
+    "True statements that look wrong are mixed in, so a model cannot score well by calling everything an error.",
+    "The author reports problems openly: a faulty grading rule, a pilot result that did not hold up, and their own shifting ratings.",
+    "Prompts and items were locked before the main grading run, and the author says that data, code and all outputs are public."
+  ],
+  "limits": [
+    "The planted-error test was run on answers the same judges had already rated as fully correct. If the unchanged control answers came from the same pool, as the text suggests, then zero false alarms was close to guaranteed.",
+    "One person inspected the items, rated the answers and wrote the paper. The rule for accepting the judges also gets easier to pass the less that person agrees with themselves.",
+    "One evaluated model also revised the reference solutions and sits among the judges, and that model comes first. The author names this risk but cannot separate it.",
+    "Short answers got better accuracy scores, but in the paper's own tables the models that write less also tend to meet more checklist points for exercises and explanations. Brevity and skill cannot be told apart from these data.",
+    "Outdated facts were included because they are said to be the hardest, yet the results never show them separately from plainly false ones.",
+    "The rule set in advance asked for a best score below about 90% before the harder text format became standard. The best pilot score was 100%, but the format was used anyway."
+  ],
+  "who_should_care": "Teachers and schools that choose an AI model for preparing lessons, above all if texts may not leave the building. Publishers who want to use AI to update old textbooks. Researchers who let AI models grade other AI models.",
+  "glossary": [
+    {
+      "term": "Benchmark",
+      "meaning": "A fixed set of tasks with known answers or grading rules, used to compare systems fairly."
+    },
+    {
+      "term": "Judge panel",
+      "meaning": "Several AI models that grade the same answer separately. Their majority or middle verdict counts."
+    },
+    {
+      "term": "Strict score",
+      "meaning": "The share of texts where a model found and corrected every error and raised no false alarm."
+    },
+    {
+      "term": "Planted error",
+      "meaning": "A mistake put into a correct text on purpose, to see whether a checker notices it. The paper calls this error injection."
+    },
+    {
+      "term": "AC2",
+      "meaning": "A measure of how well two raters agree beyond chance. It still works when almost all ratings are the same. 1 means perfect agreement."
+    },
+    {
+      "term": "95% interval",
+      "meaning": "A range that shows how much a score could move if other items of the same kind had been used."
+    },
+    {
+      "term": "Open model",
+      "meaning": "A model whose files can be downloaded, so that it can run on your own computer."
+    }
+  ]
+}

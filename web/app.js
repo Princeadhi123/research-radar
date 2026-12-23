@@ -1,0 +1,258 @@
+import { h, s, chart, fmt } from './charts.js';
+
+const main = document.getElementById('main'), picker = document.getElementById('week');
+const cache = new Map();
+const load = path => {
+  if (!cache.has(path)) cache.set(path, fetch(`data/${path}`).then(r => { if (r.status === 401) location.href = 'login'; if (!r.ok) throw new Error(r.status === 404 ? 'missing' : `HTTP ${r.status}`); return r.json(); })
+    .catch(e => { cache.delete(path); throw e; }));
+  return cache.get(path);
+};
+
+const VERDICT = {
+  supports: ['Held up', 'M3.5 13.5l5.5 5.5L20.5 5'],
+  partly: ['Partly held up', 'M3 14c2.8-6 6-6 9-2s6.200 4 9-2'],
+  contradicts: ['Did not hold up', 'M5 5l14 14M19 5L5 19'],
+  inconclusive: ['Could not tell', 'M7 8.500C7 2 17.500 2.500 17 8.500c-.4 3.500-5 3.500-5 7.500M12 20.500v.1'],
+  none: ['Not rebuilt yet', 'M5 12h14'],
+};
+const pen = v => s('svg', { class: 'mark', viewBox: '0 0 24 24', 'aria-hidden': 'true' }, s('path', { d: VERDICT[v][1] }));
+const word = p => p.verdict ? VERDICT[p.verdict][0] : p.build_status === 'failed' ? 'Could not be rebuilt' : VERDICT.none[0];
+const verdict = (v, label) => h('span', { class: `verdict v-${v || 'none'}` }, pen(v || 'none'), label || VERDICT[v || 'none'][0]);
+const day = (iso, opt) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'long', ...opt });
+const span = w => `${day(w.from)} to ${day(w.to, { year: 'numeric' })}`;
+const PARTS = { attention: 'Votes this week', openness: 'Code is open and used', evidence: 'Reports real evidence', buildable: 'Can be rebuilt on one computer', focus: 'About AI in teaching',
+  matters: 'Matters to many people', novelty: 'Says something new' };
+const out = (url, text) => /^https?:\/\//.test(url || '') ? h('a', { href: url, rel: 'noopener noreferrer', target: '_blank' }, text) : text;
+const count = (n, one, many = one + 's') => `${['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'][n] ?? n} ${n === 1 ? one : many}`;
+const ORDINAL = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth', 'thirteenth', 'fourteenth'];
+const list = a => a.length > 1 ? `${a.slice(0, -1).join(', ')} and ${a.at(-1)}` : a[0] || '';
+let signOut = null;  // only a site with a password has this button
+const footer = () => h('footer', {}, h('div', { class: 'wrap' }, 'Papers come from open research catalogues; each week lists where we looked. Explanations and rebuilds are written by an AI model and can be wrong: check the paper before you cite it. Rebuilds are small versions, not full replications.', signOut?.cloneNode(true)));
+
+function show(title, ...nodes) {
+  document.title = title ? `${title} | Research Radar` : 'Research Radar';
+  main.replaceChildren(...nodes, footer());
+}
+
+/* ---------- a week ---------- */
+function tally(papers) {
+  const n = v => papers.filter(p => p.verdict === v).length, parts = [];
+  if (n('supports')) parts.push(`${n('supports')} held up`);
+  if (n('partly')) parts.push(`${n('partly')} held up in part`);
+  if (n('contradicts')) parts.push(`${n('contradicts')} did not`);
+  if (n('inconclusive')) parts.push(`${n('inconclusive')} we could not settle`);
+  return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0] || '';
+}
+
+async function weekPage(name) {
+  const w = await load(`${name}/week.json`);
+  const papers = w.streams.flatMap(x => x.papers), built = papers.filter(p => p.verdict);
+  const link = p => `#/${name}/paper/${p.arxiv_id}`;
+  const title = built.length ? `We rebuilt ${built.length === papers.length ? 'this week\u2019s' : `${built.length} of this week\u2019s`} ${papers.length} top AI papers.` : `This week\u2019s ${papers.length} top AI papers`;
+  const waiting = papers.some(p => !p.headline);
+  show(`Week ${name.slice(6)}`,
+    h('div', { class: 'sheet squared' }, h('div', { class: 'wrap' },
+      h('h1', {}, title),
+      h('p', { class: 'lede' }, built.length ? `Of the main claims, ${tally(papers)}. Week of ${span(w)}.` : `Week of ${span(w)}.`, waiting ? ' Some papers are still being read.' : ''),
+      h('ul', { class: 'marks' }, papers.map((p, i) => h('li', { style: `--i:${i}` }, h('a', { href: link(p) },
+        h('span', { class: `v-${p.verdict || 'none'}` }, pen(p.verdict || 'none')),
+        h('span', { class: 'say' }, p.headline || p.title),
+        h('span', { class: 'who' }, w.streams.find(x => x.id === p.stream).name),
+        h('span', { class: 'who' }, word(p)))))))),
+    h('div', { class: 'wrap' },
+      w.streams.map(st => h('section', { class: 'band' },
+        h('h2', {}, st.name),
+        h('p', { class: 'sub' }, `${st.sources.length ? `The best ${st.papers.length} of ${fmt(st.considered)} new papers from ${st.sources.filter(x => x.found).length} sources.` : `Top ${st.papers.length} of the week.`} Each chart shows what our own rebuild measured.`),
+        h('div', { class: 'trio' }, st.papers.map(p => h('article', { class: 'entry' },
+          h('h3', {}, h('a', { href: link(p) }, p.headline || p.title)),
+          p.headline && h('p', { class: 'paper' }, p.title),
+          p.chart && chart(p.chart, { small: true }),
+          verdict(p.verdict, word(p))))))),
+      w.streams.some(st => st.earlier.length) && h('section', { class: 'band' }, h('h2', {}, 'Also rebuilt this week'),
+        h('p', { class: 'sub' }, 'Picked at first, then overtaken when we searched more sources. The work on them was finished, so it stays.'),
+        h('ul', { class: 'also' }, w.streams.flatMap(st => st.earlier).map(p => h('li', {}, h('a', { href: link(p) }, p.headline || p.title), verdict(p.verdict, word(p)))))),
+      gapBand(w, 'Questions nobody has answered yet', 'Gaps these papers leave open that a small team could publish on. The ones we tried first come first.'),
+      h('section', { class: 'band' }, h('h2', {}, 'Passed over this week'),
+        h('p', { class: 'sub' }, 'High in the ranking but not picked, and what held each one back. The score comes from the abstract. The order at the top comes from comparing full texts, so the two can differ.'),
+        w.streams.map(st => h('details', {}, h('summary', {}, `${st.name}: next ${st.passed.length}`), h('div', { class: 'scroll' }, h('table', {},
+          h('thead', {}, h('tr', {}, h('th', {}, 'Paper'), h('th', { class: 'n' }, 'Score'), h('th', {}, 'Held back by'))),
+          h('tbody', {}, st.passed.map(p => h('tr', {}, h('td', {}, out(p.url, p.title), p.venue && h('small', {}, p.venue)), h('td', { class: 'n' }, Math.round(p.score * 100)), h('td', {}, PARTS[p.held_back] || p.held_back)))))))),
+      w.streams.some(st => st.sources.length) && h('section', { class: 'band' }, h('h2', {}, 'Where we looked'),
+        h('p', { class: 'sub' }, 'New papers each source gave us this week. Many papers are in more than one, so the numbers add up to more than the total.'),
+        w.streams.filter(st => st.sources.length).map(st => h('details', {}, h('summary', {}, `${st.name}: ${fmt(st.considered)} papers`), h('div', { class: 'scroll' }, h('table', {},
+          h('thead', {}, h('tr', {}, h('th', {}, 'Source'), h('th', { class: 'n' }, 'Papers'))),
+          h('tbody', {}, st.sources.map(x => h('tr', {}, h('td', {}, x.name), h('td', { class: 'n' }, x.problem ? `Missing: ${x.problem}` : fmt(x.found)))))))))))));
+}
+
+function gapBand(w, title, sub) {
+  const gaps = w.streams.flatMap(st => st.gaps.map(g => ({ ...g, name: st.name }))).sort((a, b) => (b.piloted - a.piloted) || (b.novelty + b.feasibility + b.impact - a.novelty - a.feasibility - a.impact));
+  if (!gaps.length) return null;
+  return h('section', { class: 'band' }, h('h2', {}, title), h('p', { class: 'sub' }, sub), gaps.map(g => h('article', { class: 'gap' },
+    h('div', {}, h('h3', {}, h('a', { href: `#/${w.week}/gap/${g.slug}` }, g.title)), h('p', {}, g.question),
+      h('div', { class: 'state' }, h('span', {}, g.name), g.piloted ? verdict(g.verdict, `Pilot: ${VERDICT[g.verdict][0].toLowerCase()}`) : h('span', { class: 'v-none' }, 'Pilot not run yet'), g.drafted && h('span', {}, 'Paper draft ready'))),
+    ratings(g))));
+}
+const ratings = g => h('dl', { class: 'dots' }, ['novelty', 'feasibility', 'impact'].flatMap(k => [h('dt', {}, k[0].toUpperCase() + k.slice(1)),
+  h('dd', { 'aria-label': `${g[k]} of 5` }, [1, 2, 3, 4, 5].map(i => h('i', { class: i <= g[k] ? 'on' : null })))]));
+
+/* ---------- a paper ---------- */
+const metricTable = r => h('div', { class: 'scroll' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'What we measured'), h('th', { class: 'n' }, 'Value'), h('th', { class: 'n' }, 'Interval'))),
+  h('tbody', {}, r.metrics.map(m => h('tr', {}, h('td', {}, m.name), h('td', { class: 'n' }, fmt(m.value, m.unit)), h('td', { class: 'n' }, m.lo != null && m.hi != null ? `${fmt(m.lo)} to ${fmt(m.hi)}` : ''))))));
+const save = (text, name, type) => h('button', { onclick: () => { const a = h('a', { href: URL.createObjectURL(new Blob([text], { type })), download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); } }, `Download ${name.split('.').pop() === 'py' ? 'code' : 'draft'}`);
+const copy = text => h('button', { onclick: async e => { const b = e.currentTarget; try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; } catch { b.textContent = 'Copy failed: select the text instead'; } setTimeout(() => { b.textContent = 'Copy code'; }, 1800); } }, 'Copy code');
+
+/* How often each verdict came out when the program ran again with other random starts. */
+function steadiness({ repeats = {} }) {
+  const n = Object.values(repeats).reduce((a, b) => a + b, 0), all = Object.entries(repeats).sort((a, b) => b[1] - a[1]);
+  const name = v => v === 'failed' ? 'broke down' : `said \u201c${VERDICT[v][0].toLowerCase()}\u201d`;
+  return n > 1 && h('p', {}, h('strong', {}, 'Is it luck? '), `We ran it ${n} times to see how much chance matters. `,
+    all.length === 1 ? 'Every run gave this verdict.' : `${all.map(([v, k]) => `${k} ${name(v)}`).join(', ')}.`);
+}
+
+function experiment(r, code, file) {
+  return [h('div', { class: 'ruling squared' }, verdict(r.verdict), h('p', {}, h('strong', {}, 'Claim tested: '), r.claim), h('p', {}, r.verdict_reason), steadiness(r)),
+    h('p', {}, r.built), r.charts.map(c => chart(c)), metricTable(r),
+    h('h3', {}, 'How this differs from the real thing'), h('ul', {}, r.differences.map(d => h('li', {}, d))),
+    h('details', {}, h('summary', {}, `See the code (${code.split('\n').length} lines, ran in ${fmt(r.runtime_s)} s)`),
+      h('div', { class: 'bar' }, copy(code), save(code, file, 'text/x-python')), h('pre', { tabindex: 0 }, h('code', {}, code)))];
+}
+
+async function paperPage(week, id) {
+  const p = await load(`${week}/papers/${id}.json`), a = p.analysis, r = p.build?.result;
+  const why = { title: 'What earned its place', kind: 'bar', x_label: '', y_label: 'Points out of 100', unit: '', source: `Total ${Math.round(p.score * 100)}`,
+    series: [{ name: 'Points', points: Object.entries(p.weights).map(([k, w]) => ({ x: PARTS[k], y: Math.round(w * p.scores[k] * 1000) / 10 })) }] };
+  show(a?.headline || p.title, h('div', { class: 'wrap page' },
+    h('header', {}, h('p', { class: 'crumb' }, h('a', { href: `#/${week}` }, `Week ${week.slice(6)}`), p.place ? `, ${p.stream_name}, number ${p.place}` : `, ${p.stream_name}, picked at first and then overtaken`),
+      h('h1', {}, a?.headline || p.title),
+      h('p', { class: 'title' }, `\u201c${p.title}\u201d by ${p.authors.slice(0, 3).join(', ')}${p.authors.length > 3 ? ` and ${p.authors.length - 3} more` : ''}. ${day(p.published, { year: 'numeric' })}.`)),
+    h('div', { class: 'body' },
+      a ? [h('section', { class: 'lead' }, a.summary.map(t => h('p', {}, t))),
+        h('section', {}, h('h2', {}, 'What the paper found'), h('dl', { class: 'numbers' }, a.key_numbers.map(k => h('div', {}, h('dt', {}, k.value), h('dd', {}, k.label, h('small', {}, k.where))))), a.charts.map(c => chart(c))),
+        h('section', {}, h('h2', {}, 'How it works'), h('p', {}, a.problem), h('ol', { class: 'steps' }, a.steps.map(x => h('li', {}, h('div', {}, h('strong', {}, x.title), x.detail)))))]
+        : h('section', {}, h('p', {}, 'This paper is picked but not read yet.')),
+      h('section', {}, h('h2', {}, 'What happened when we rebuilt it'), r ? experiment(r, p.build.code, `rebuild-${id}.py`)
+        : h('p', {}, p.build?.status === 'failed' ? 'We tried to rebuild this one and the code never ran cleanly.' : 'The rebuild has not run yet.')),
+      a && h('section', {}, h('h2', {}, 'What to trust and what to doubt'), h('h3', {}, 'Strong points'), h('ul', {}, a.strengths.map(t => h('li', {}, t))), h('h3', {}, 'Weak points'), h('ul', {}, a.limits.map(t => h('li', {}, t)))),
+      p.gaps.length > 0 && h('section', {}, h('h2', {}, 'What it leaves open'), h('ul', {}, p.gaps.map(g => h('li', {}, h('a', { href: `#/${week}/gap/${g.slug}` }, g.title))))),
+      a?.glossary.length > 0 && h('section', {}, h('h2', {}, 'Words worth knowing'), h('dl', {}, a.glossary.flatMap(g => [h('dt', {}, h('strong', {}, g.term)), h('dd', {}, g.meaning)])))),
+    h('aside', { class: 'side' }, h('div', {}, h('h2', {}, 'Go to the source'), h('ul', {}, h('li', {}, out(p.links.abs, /arxiv\.org/.test(p.links.abs) ? 'Paper on arXiv' : p.venue ? `Paper: ${p.venue}` : 'Paper')), p.links.pdf && h('li', {}, out(p.links.pdf, 'PDF')), p.links.code && h('li', {}, out(p.links.code, 'Authors\u2019 code')), p.links.project && h('li', {}, out(p.links.project, 'Project page'))),
+      a && [h('h2', {}, 'Who should care'), h('p', {}, a.who_should_care)],
+      p.why && [h('h2', {}, 'What the jury said'), h('p', {}, p.why), h('p', { class: 'note' }, `Compared with the other finalists ${count(p.places.length, 'time').toLowerCase()}, it came ${list(p.places.map(n => ORDINAL[n] || `${n}th`))}.`)],
+      h('div', { class: 'entry' }, chart(why, { small: true })),
+      p.analysis_by && h('p', { class: 'note' }, `Written by ${p.analysis_by}.`)))));
+}
+
+/* ---------- a gap ---------- */
+function inline(text) {
+  const rx = /(`[^`]+`|\*\*[^*]+\*\*|\*[^*\s][^*]*\*|\[[^\]]+\]\([^)\s]+\)|https?:\/\/[^\s)]+[^\s).,;])/g;
+  return text.split(rx).filter(Boolean).map(t => {
+    if (/^`.+`$/.test(t)) return h('code', {}, t.slice(1, -1));
+    if (/^\*\*.+\*\*$/.test(t)) return h('strong', {}, t.slice(2, -2));
+    if (/^\*[^*]+\*$/.test(t)) return h('em', {}, t.slice(1, -1));
+    const m = t.match(/^\[(.+)\]\((.+)\)$/);
+    return m ? out(m[2], m[1]) : /^https?:/.test(t) ? out(t, t) : t;
+  });
+}
+function markdown(md) { // enough for a paper draft; builds nodes, never HTML strings
+  const nodes = [], lines = md.replace(/\r/g, '').split('\n');
+  for (let i = 0; i < lines.length;) {
+    const l = lines[i]; let m;
+    if (!l.trim()) { i++; continue; }
+    if ((m = l.match(/^(#{1,4})\s+(.*)/))) { nodes.push(h(m[1].length === 1 ? 'h2' : m[1].length === 2 ? 'h3' : 'h4', {}, inline(m[2]))); i++; continue; }
+    if (l.startsWith('|')) {
+      const rows = []; while (lines[i]?.startsWith('|')) rows.push(lines[i++].replace(/^\||\|\s*$/g, '').split('|').map(c => c.trim()));
+      const body = rows.slice(1).filter(r => !r.every(c => /^:?-+:?$/.test(c)));
+      nodes.push(h('div', { class: 'scroll' }, h('table', {}, h('thead', {}, h('tr', {}, rows[0].map(c => h('th', {}, inline(c))))), h('tbody', {}, body.map(r => h('tr', {}, r.map(c => h('td', {}, inline(c)))))))));
+      continue;
+    }
+    const li = /^\s*(?:[-*]|\d+\.)\s+/;
+    if (li.test(l)) {
+      const tag = /^\s*\d/.test(l) ? 'ol' : 'ul', items = [];
+      while (i < lines.length && lines[i].trim() && (li.test(lines[i]) || /^\s+/.test(lines[i]))) { if (li.test(lines[i])) items.push(lines[i].replace(li, '')); else items[items.length - 1] += ' ' + lines[i].trim(); i++; }
+      nodes.push(h(tag, {}, items.map(t => h('li', {}, inline(t))))); continue;
+    }
+    const para = []; while (i < lines.length && lines[i].trim() && !/^(#{1,4}\s|\|)/.test(lines[i]) && !li.test(lines[i])) para.push(lines[i++].trim());
+    if (para.length) nodes.push(h('p', {}, inline(para.join(' ')))); else i++;
+  }
+  return nodes;
+}
+
+async function gapPage(week, slug) {
+  const g = await load(`${week}/gaps/${slug}.json`), b = g.body;
+  show(b.title, h('div', { class: 'wrap page' },
+    h('header', {}, h('p', { class: 'crumb' }, h('a', { href: `#/${week}` }, `Week ${week.slice(6)}`), `, a gap in ${g.stream_name}`), h('h1', {}, b.title), h('p', { class: 'title' }, b.question)),
+    h('div', { class: 'body' },
+      h('section', { class: 'lead' }, h('p', {}, b.why_open)),
+      g.study && h('section', {}, h('h2', {}, 'What our first pilot found'), experiment(g.study.result, g.study.code, `pilot-${slug.slice(9, 40)}.py`)),
+      h('section', {}, h('h2', {}, 'What shows the gap'), h('ul', {}, b.evidence.map(e => h('li', {}, e.on_site ? h('a', { href: `#/${week}/paper/${e.arxiv_id}` }, e.title) : out(e.url, e.title), `: ${e.says}`)))),
+      h('section', {}, h('h2', {}, 'The study to run'), h('h3', {}, 'Predictions'), h('ul', {}, b.hypotheses.map(t => h('li', {}, t))), h('h3', {}, 'Steps'), h('ol', { class: 'steps' }, b.design.map(x => h('li', {}, h('div', {}, h('strong', {}, x.title), x.detail)))),
+        h('h3', {}, 'What it would add'), h('p', {}, b.contribution)),
+      h('section', {}, h('h2', {}, 'Closest existing work'), b.closest_work.length ? h('ul', {}, b.closest_work.map(c => h('li', {}, out(c.url, c.title), `: ${c.difference}`))) : h('p', {}, 'Our search found nothing close. That is a reason to search harder, not proof that nothing exists.')),
+      h('section', {}, h('h2', {}, 'What could go wrong'), h('ul', {}, b.risks.map(t => h('li', {}, t)))),
+      g.draft && h('section', {}, h('h2', {}, 'Paper draft'), h('p', { class: 'note' }, 'A starting point built on the pilot above. It needs your full study, your own checks and your name before it goes anywhere.'),
+        h('div', { class: 'bar' }, save(g.draft, `${slug}.md`, 'text/markdown')), h('div', { class: 'draft' }, markdown(g.draft)))),
+    h('aside', { class: 'side' }, h('div', {}, h('h2', {}, 'Our rating'), ratings(b), b.venues.length > 0 && [h('h2', {}, 'Where it could go'), h('ul', {}, b.venues.map(v => h('li', {}, v)))], h('p', { class: 'note' }, `Proposed by ${g.by}.`)))));
+}
+
+async function gapsPage(weeks) {
+  const all = await Promise.all(weeks.slice(0, 12).map(w => load(`${w.week}/week.json`)));
+  show('Gaps to publish', h('div', { class: 'wrap' }, h('section', { class: 'band' }, h('h1', {}, 'Gaps to publish'), h('p', { class: 'lede' }, 'Open questions from recent weeks, with a study design for each. Where a pilot has run, its result and a paper draft are included.')),
+    all.map(w => gapBand(w, `Week ${w.week.slice(6)}`, span(w)))));
+}
+
+/* ---------- how it runs ---------- */
+const STAGES = [['discover', 'Find and rank', 'Asks thirteen sources for the week\u2019s papers and merges the copies. A jury model looks at every title twice, grades the promising abstracts, and compares fourteen finalists on their full text five times.'],
+  ['analyse', 'Read', 'Reads the full text and explains it in plain words. Chart values and key numbers have to name their table or section, and are looked up in the paper\u2019s text.'],
+  ['build', 'Rebuild', 'Writes a small program that tests the main claim, then runs it in a sealed container with no network. Runs it again with other random starts and publishes the verdict that most runs reach.'],
+  ['gaps', 'Find gaps', 'Once a stream\u2019s papers are done, looks for open questions. Searches arXiv and the journals for work that already answers them, twice and in different words.'],
+  ['pilot', 'Try the gap', 'Runs a first small version of the study, checked in the same way, and drafts the paper.']];
+async function howPage() {
+  const get = url => fetch(url).then(r => r.ok ? r.json() : null).catch(() => null);
+  const [st, bench] = await Promise.all([get('api/status'), get('bench.json')]);
+  const sum = state => Object.values(st?.jobs || {}).reduce((n, j) => n + (j[state] || 0), 0);
+  const line = !st ? null : sum('running') + sum('queued') ? `${sum('running')} jobs running, ${sum('queued')} in the queue.` : 'The queue is empty.';
+  show('How it runs', h('div', { class: 'wrap page' }, h('header', {}, h('h1', {}, 'How it runs'), h('p', { class: 'title' }, 'Once a week, five kinds of job turn the week\u2019s papers into this site.')),
+    h('div', { class: 'body' }, h('section', {}, h('ol', { class: 'steps' }, STAGES.map(([k, t, d]) => h('li', {}, h('div', {}, h('strong', {}, t), d)))),
+        h('p', {}, 'A person or a Claude session can also do these steps by hand and hand in the result. It passes the same checks, but its programs ran on the author\u2019s own computer, not in the sealed container. Every paper\u2019s page says who wrote it.')),
+      bench && h('section', {}, h('h2', {}, 'What more workers buy'), bench.text.map(t => h('p', {}, t)), bench.charts.map(c => chart(c)))),
+    h('aside', { class: 'side' }, line && h('div', {}, h('h2', {}, 'Right now'), h('p', {}, line),
+      sum('blocked') > 0 && h('p', {}, `${sum('blocked')} jobs wait for something to be set up. The person running the site can see what with \u201cpython -m radar.cli status\u201d.`),
+      sum('failed') > 0 && h('p', {}, `${sum('failed')} jobs failed.`)))));
+}
+
+/* ---------- routing ---------- */
+let turn = 0;
+async function route(first) {
+  const mine = ++turn, parts = decodeURIComponent(location.hash.replace(/^#\/?/, '')).split('/').filter(Boolean);
+  document.getElementById('tip').hidden = true;
+  let nav = 'week';
+  try {
+    const { weeks } = await load('index.json');
+    if (mine !== turn) return;
+    picker.replaceChildren(...weeks.map(w => h('option', { value: w.week }, `${w.week.slice(6)}, ${w.week.slice(0, 4)}`)));
+    const week = /^\d{4}-W\d{2}$/.test(parts[0] || '') ? parts[0] : weeks[0]?.week;
+    picker.closest('label').hidden = !weeks.length;
+    if (week) picker.value = week;
+    if (parts[0] === 'how') { nav = 'how'; await howPage(); }
+    else if (!weeks.length) show('', h('div', { class: 'wrap empty' }, h('h1', {}, 'No weeks yet'), h('p', {}, 'Run the first week from the project folder:'), h('pre', {}, 'python -m radar.cli run')));
+    else if (parts[0] === 'gaps') { nav = 'gaps'; await gapsPage(weeks); }
+    else if (parts[1] === 'paper') { nav = ''; await paperPage(week, parts[2]); }
+    else if (parts[1] === 'gap') { nav = 'gaps'; await gapPage(week, parts[2]); }
+    else await weekPage(week);
+  } catch (e) {
+    if (e.message !== 'missing') console.error(e);
+    show('Not found', h('div', { class: 'wrap empty' }, h('h1', {}, e.message === 'missing' ? 'There is nothing at this address' : 'This page did not load'), h('p', {}, e.message === 'missing' ? 'The week or paper may have been renamed. ' : `The server said: ${e.message}. `, h('a', { href: '#/' }, 'Go to this week'))));
+  }
+  document.querySelectorAll('[data-nav]').forEach(a => a.dataset.nav === nav ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+  if (!first) { scrollTo(0, 0); main.focus({ preventScroll: true }); }
+}
+picker.addEventListener('change', () => { location.hash = `#/${picker.value}`; });
+addEventListener('hashchange', () => route(false));
+document.querySelector('.skip').addEventListener('click', e => { e.preventDefault(); main.focus(); });
+fetch('api/session').then(r => r.ok ? r.json() : null).then(x => {
+  if (!x?.password) return;
+  signOut = h('p', {}, h('button', { 'data-signout': '' }, 'Sign out'));
+  main.querySelector('footer .wrap')?.append(signOut.cloneNode(true));
+}).catch(() => {});
+document.addEventListener('click', async e => { if (e.target.closest('[data-signout]')) { await fetch('api/signout', { method: 'POST' }); location.href = 'login'; } });
+route(true);

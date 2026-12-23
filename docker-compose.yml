@@ -1,0 +1,67 @@
+# The whole system on one server. deploy/send.sh puts it there; deploy/setup.sh fills in .env and starts it.
+# Only the proxy can be reached from outside.
+x-app: &app
+  image: radar-app
+  env_file: [{ path: .env, required: false }]
+  environment: &env
+    RADAR_DATABASE_URL: postgresql+psycopg://radar:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db/radar
+  depends_on: { db: { condition: service_healthy } }
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  logging: &logging { driver: json-file, options: { max-size: 10m, max-file: "3" } }
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment: { POSTGRES_USER: radar, POSTGRES_DB: radar, POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}" }
+    volumes: [db:/var/lib/postgresql/data]
+    healthcheck: { test: ["CMD", "pg_isready", "-U", "radar"], interval: 5s, retries: 20 }
+    restart: unless-stopped
+    logging: *logging
+
+  web:
+    <<: *app
+    build: { context: ., dockerfile: deploy/app.Dockerfile }
+    environment:
+      <<: *env
+      RADAR_PASSWORD_HASH: ${RADAR_PASSWORD_HASH:?run python -m radar.cli password first}
+      RADAR_SESSION_KEY: ${RADAR_SESSION_KEY:?set RADAR_SESSION_KEY in .env}
+      RADAR_BEHIND_PROXY: "1"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8765/api/health', timeout=4)"]
+      interval: 10s
+      retries: 12
+
+  proxy:               # HTTPS, and a brake on password guessing
+    image: nginx:1.28-alpine
+    ports: ["${RADAR_HTTP_PORT:-80}:80", "${RADAR_HTTPS_PORT:-443}:443"]
+    volumes: ["./deploy/nginx.conf:/etc/nginx/conf.d/default.conf:ro", "${RADAR_CERTS:-./certs}:/certs:ro"]
+    depends_on: { web: { condition: service_healthy } }
+    restart: unless-stopped
+    logging: *logging
+
+  schedule:            # exactly one; asking twice is harmless anyway
+    <<: *app
+    command: ["schedule"]
+    depends_on: { db: { condition: service_healthy }, web: { condition: service_healthy } }
+
+  readers:             # finding, reading, gap search: scale these freely
+    <<: *app
+    command: ["work", "--kinds", "discover,analyse,gaps", "--workers", "3"]
+    depends_on: { db: { condition: service_healthy }, web: { condition: service_healthy } }
+
+  builders:            # the only service that may start sandboxes, through the Docker socket
+    <<: *app
+    image: radar-runner
+    build: { context: ., dockerfile: deploy/runner.Dockerfile }
+    command: ["work", "--kinds", "build,pilot", "--workers", "2"]
+    volumes: ["/var/run/docker.sock:/var/run/docker.sock"]
+    depends_on: { db: { condition: service_healthy }, sandbox: { condition: service_completed_successfully } }
+
+  sandbox:             # builds the image, then exits
+    build: { context: deploy, dockerfile: sandbox.Dockerfile }
+    image: radar-sandbox:latest
+    network_mode: none
+    command: ["python", "-c", "print('sandbox image ready')"]
+
+volumes: { db: {} }

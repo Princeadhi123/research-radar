@@ -1,0 +1,356 @@
+{
+  "claim": "Being good at solving maths problems does not mean being good at explaining the misconception behind a wrong answer, so a solving benchmark is a poor way to choose a model for diagnosis.",
+  "built": "We trained small neural networks on three-digit subtraction, in three sizes, and saved each one after four amounts of solving practice (including none). With six repeats that gives 72 networks. Every one then got the same short training on a second task: read a problem and a pupil's wrong answer, and say which of six documented subtraction mistakes produced it. Both skills were scored on problems never seen in training. We then compared pairs of networks and counted how often the better solver was also the better diagnoser. Separately, we recounted the paper's Table 7 to ask whether its ranking of the three models would survive a different set of 29 questions. That part re-uses published counts; it is not a new test.",
+  "differences": [
+    "Tiny networks trained from scratch on subtraction, not 3 to 7 billion parameter language models fine-tuned on word problems.",
+    "A diagnosis here is a choice from six named mistakes with one right answer. The paper has free-text explanations judged by teachers.",
+    "The pupils are simulated and follow one mistake perfectly. We used only problems where the six mistakes give six different answers; all of these have a zero in the middle of the top number.",
+    "Our networks practised solving first and then learned diagnosis. The paper fine-tuned a separate copy of each model for each task.",
+    "A solver never sees a pupil's answer, so those inputs stay blank during practice. In a check added afterwards we filled them with random digits (`python run.py --check`), and naming fell by the same 16 points.",
+    "We did not test why practice hurts. Long training on any other task might do the same.",
+    "The recount knows only whether at least half the teachers accepted each explanation. The raw ratings are available only on request. The paper's text counts one more failure for Qwen and for Phi than its Table 7 lists, so we tried every place for it."
+  ],
+  "verdict": "partly",
+  "verdict_reason": "Our bar for a reliable guide was 90%. Between sizes, the better solver was the better diagnoser in 100% of pairs (reliable; 93% after longer training, interval 82 to 100%). Between amounts of practice it was 15% (unreliable): the most practised networks named mistakes 16 points worse than unpractised ones. So the skills can come apart, depending on why one model solves better. In the paper's own counts, Llama's lead over Phi holds across questions (p at most 0.003); its lead over Qwen cannot be confirmed (p at least 0.30).",
+  "metrics": [
+    {
+      "name": "Better solver is better diagnoser, pairs differing in size",
+      "value": 100.0,
+      "unit": "%",
+      "lo": 100.0,
+      "hi": 100.0
+    },
+    {
+      "name": "Better solver is better diagnoser, pairs differing in practice",
+      "value": 14.9,
+      "unit": "%",
+      "lo": 7.2,
+      "hi": 22.5
+    },
+    {
+      "name": "Same, size, after twice the diagnosis training",
+      "value": 93.5,
+      "unit": "%",
+      "lo": 82.2,
+      "hi": 100.0
+    },
+    {
+      "name": "Same, practice, after twice the diagnosis training",
+      "value": 20.2,
+      "unit": "%",
+      "lo": 6.6,
+      "hi": 33.7
+    },
+    {
+      "name": "Change in naming accuracy from solving practice (most minus none)",
+      "value": -15.9,
+      "unit": "points",
+      "lo": -19.3,
+      "hi": -12.4
+    },
+    {
+      "name": "Wrong answers that fit two or more of the six mistakes (left out of our test)",
+      "value": 14.6,
+      "unit": "%"
+    },
+    {
+      "name": "Recount: lowest share of redrawn 29-question sets with Llama first",
+      "value": 82.1,
+      "unit": "%"
+    },
+    {
+      "name": "Recount: highest share of redrawn 29-question sets with Llama first",
+      "value": 89.2,
+      "unit": "%"
+    },
+    {
+      "name": "Recount: smallest p-value, Llama against Qwen over questions",
+      "value": 0.302
+    },
+    {
+      "name": "Recount: largest p-value, Llama against Phi over questions",
+      "value": 0.0026
+    }
+  ],
+  "charts": [
+    {
+      "title": "Solving is a good guide between sizes and a misleading one between amounts of practice",
+      "kind": "dot",
+      "x_label": "What the two networks differ in",
+      "y_label": "Better solver also diagnoses better",
+      "unit": "%",
+      "source": "Our rebuild",
+      "series": [
+        {
+          "name": "Normal diagnosis training",
+          "points": [
+            {
+              "x": "Different size",
+              "y": 100.0,
+              "lo": 100.0,
+              "hi": 100.0
+            },
+            {
+              "x": "Different practice",
+              "y": 14.9,
+              "lo": 7.2,
+              "hi": 22.5
+            }
+          ]
+        },
+        {
+          "name": "Twice as long",
+          "points": [
+            {
+              "x": "Different size",
+              "y": 93.5,
+              "lo": 82.2,
+              "hi": 100.0
+            },
+            {
+              "x": "Different practice",
+              "y": 20.2,
+              "lo": 6.6,
+              "hi": 33.7
+            }
+          ]
+        }
+      ],
+      "note": "Pairs of networks that differ in size only, or in solving practice only. 50% is a coin flip. We set 90% as the bar for a reliable guide before running. 95% intervals over 6 seeds; after normal training every size pair agreed in every seed, so that interval has no width."
+    },
+    {
+      "title": "Bigger networks and longer practice both raise solving accuracy",
+      "kind": "line",
+      "x_label": "Solving practice (training steps)",
+      "y_label": "Solved correctly",
+      "unit": "%",
+      "series": [
+        {
+          "name": "Small (16 units per layer)",
+          "points": [
+            {
+              "x": 0,
+              "y": 0.0,
+              "lo": 0.0,
+              "hi": 0.1
+            },
+            {
+              "x": 200,
+              "y": 1.4,
+              "lo": 0.9,
+              "hi": 1.9
+            },
+            {
+              "x": 500,
+              "y": 7.5,
+              "lo": 2.0,
+              "hi": 13.0
+            },
+            {
+              "x": 1200,
+              "y": 25.7,
+              "lo": 10.3,
+              "hi": 41.2
+            }
+          ]
+        },
+        {
+          "name": "Medium (32 units)",
+          "points": [
+            {
+              "x": 0,
+              "y": 0.1,
+              "lo": 0.1,
+              "hi": 0.2
+            },
+            {
+              "x": 200,
+              "y": 2.6,
+              "lo": 1.7,
+              "hi": 3.4
+            },
+            {
+              "x": 500,
+              "y": 23.5,
+              "lo": 12.9,
+              "hi": 34.2
+            },
+            {
+              "x": 1200,
+              "y": 54.0,
+              "lo": 40.7,
+              "hi": 67.3
+            }
+          ]
+        },
+        {
+          "name": "Large (64 units)",
+          "points": [
+            {
+              "x": 0,
+              "y": 0.1,
+              "lo": 0.0,
+              "hi": 0.1
+            },
+            {
+              "x": 200,
+              "y": 8.5,
+              "lo": 6.9,
+              "hi": 10.0
+            },
+            {
+              "x": 500,
+              "y": 55.0,
+              "lo": 49.9,
+              "hi": 60.1
+            },
+            {
+              "x": 1200,
+              "y": 94.5,
+              "lo": 90.9,
+              "hi": 98.1
+            }
+          ]
+        }
+      ],
+      "source": "Our rebuild",
+      "note": "Held-out problems. Bars are 95% intervals over 6 seeds."
+    },
+    {
+      "title": "Bigger networks name mistakes better, but more solving practice makes them worse",
+      "kind": "line",
+      "x_label": "Solving practice before the diagnosis training (steps)",
+      "y_label": "Mistakes named correctly",
+      "unit": "%",
+      "series": [
+        {
+          "name": "Small (16 units per layer)",
+          "points": [
+            {
+              "x": 0,
+              "y": 68.6,
+              "lo": 63.2,
+              "hi": 74.1
+            },
+            {
+              "x": 200,
+              "y": 70.1,
+              "lo": 64.4,
+              "hi": 75.8
+            },
+            {
+              "x": 500,
+              "y": 56.6,
+              "lo": 51.6,
+              "hi": 61.6
+            },
+            {
+              "x": 1200,
+              "y": 47.6,
+              "lo": 41.0,
+              "hi": 54.3
+            }
+          ]
+        },
+        {
+          "name": "Medium (32 units)",
+          "points": [
+            {
+              "x": 0,
+              "y": 85.0,
+              "lo": 81.9,
+              "hi": 88.1
+            },
+            {
+              "x": 200,
+              "y": 71.4,
+              "lo": 63.9,
+              "hi": 78.9
+            },
+            {
+              "x": 500,
+              "y": 64.9,
+              "lo": 60.9,
+              "hi": 68.9
+            },
+            {
+              "x": 1200,
+              "y": 66.5,
+              "lo": 60.8,
+              "hi": 72.1
+            }
+          ]
+        },
+        {
+          "name": "Large (64 units)",
+          "points": [
+            {
+              "x": 0,
+              "y": 91.8,
+              "lo": 90.3,
+              "hi": 93.3
+            },
+            {
+              "x": 200,
+              "y": 88.0,
+              "lo": 85.8,
+              "hi": 90.3
+            },
+            {
+              "x": 500,
+              "y": 86.8,
+              "lo": 84.2,
+              "hi": 89.5
+            },
+            {
+              "x": 1200,
+              "y": 83.7,
+              "lo": 80.5,
+              "hi": 86.9
+            }
+          ]
+        }
+      ],
+      "source": "Our rebuild",
+      "note": "All networks got the same 120 steps of diagnosis training. Guessing gives 16.7%. 95% intervals over 6 seeds."
+    },
+    {
+      "title": "With 29 questions, Llama's lead over Phi is clear but its lead over Qwen is not",
+      "kind": "dot",
+      "x_label": "Model in the paper",
+      "y_label": "Questions accepted, out of 29",
+      "source": "Our recount of the paper's Table 7 and Discussion",
+      "series": [
+        {
+          "name": "Accepted by at least half the teachers",
+          "points": [
+            {
+              "x": "Llama",
+              "y": 21.0,
+              "lo": 15.7,
+              "hi": 24.7
+            },
+            {
+              "x": "Qwen",
+              "y": 16.0,
+              "lo": 10.9,
+              "hi": 20.8
+            },
+            {
+              "x": "Phi",
+              "y": 5.0,
+              "lo": 2.2,
+              "hi": 10.0
+            }
+          ]
+        }
+      ],
+      "note": "Intervals (Wilson, 95%) treat the 29 questions as a sample from a larger pool of questions."
+    }
+  ],
+  "seed": 2026,
+  "runtime_s": 31.6,
+  "repeats": {
+    "partly": 4
+  }
+}

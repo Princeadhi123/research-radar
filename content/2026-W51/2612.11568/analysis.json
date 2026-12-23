@@ -1,0 +1,288 @@
+{
+ "headline": "AI models are poor at guessing which line of their own reply you will respond to next",
+ "summary": [
+  "Assistants often write long replies in which you care about only one line. The authors ask whether a model can tell in advance which line that is. Here \"attention\" means the user's attention, not the attention layers inside a model.",
+  "They took 40,375 real turns, almost all from coding sessions, and used each person's next message to mark the line they had picked up on. Eight large models then had to guess that line without seeing the message. None got its first guess right even half the time.",
+  "In a test with simulated users who read only the first 40% of each reply, moving the guessed lines to the top cut the conversation from 22 assistant turns to about 13. The gain in finished tasks was small: 5 more out of 114.",
+  "Training a model on the task helped it guess, but it also learned to lean on line position, and the smaller models lost much of their skill at using tools."
+ ],
+ "problem": "A reply can be correct, on topic and still tiring, because the one thing you need is buried in it. Earlier work mostly asked how long a reply should be, or what a user likes in general. This paper asks something narrower: in this reply, right now, which part matters to this person? If a model could tell, it could put that part first.",
+ "steps": [
+  {
+   "title": "Collect real conversations",
+   "detail": "They gathered 76,758 cleaned turns from 21 public sets. Most are people working with a coding assistant."
+  },
+  {
+   "title": "Mark what the person picked up on",
+   "detail": "A language model read each next message and marked the lines of the reply it was about. It did this twice, and only turns with the same answer both times were kept. Turns with no clear link were dropped, leaving 40,375."
+  },
+  {
+   "title": "Ask models to guess in advance",
+   "detail": "Eight models saw the conversation and the reply, but not the next message. Each returned a ranked list of line groups. The main score is whether the first group includes a marked line."
+  },
+  {
+   "title": "Limit what a simulated user can read",
+   "detail": "In task benchmarks, a model playing the user saw only part of each reply. The authors tracked how many tasks were finished and how many turns it took."
+  },
+  {
+   "title": "Move the guessed lines to the top",
+   "detail": "With the simulated user reading only the first 40%, they reordered replies using each model's guesses and kept every word the same. Random order and last line first served as controls."
+  },
+  {
+   "title": "Try to improve the guesses",
+   "detail": "They fine-tuned open models on 31,545 turns, and tested role prompts, stated goals, simulated users and 12 profile or memory systems."
+  }
+ ],
+ "key_numbers": [
+  {
+   "value": "45.71%",
+   "label": "Best score among the eight main models when the marked line is not the last one (GPT-6.1-Sol)",
+   "where": "Table 1"
+  },
+  {
+   "value": "54.59%",
+   "label": "Score over all turns from always guessing the last line, higher than any of the eight models",
+   "where": "Table C.1"
+  },
+  {
+   "value": "22.04 to 12.86",
+   "label": "Average assistant turns, original order against the best reordering, when users read 40%",
+   "where": "Table C.6"
+  },
+  {
+   "value": "0.8%",
+   "label": "Audited mid-reply turns where the user, unprompted, took up new information placed after their focus",
+   "where": "Table A.5"
+  },
+  {
+   "value": "52.34%",
+   "label": "Mid-reply score of an 8B model trained only on mid-reply turns, up from 22.01%",
+   "where": "Table 2"
+  }
+ ],
+ "charts": [
+  {
+   "title": "Over all turns, every model scores below the simple rule \"guess the last line\"",
+   "kind": "bar",
+   "x_label": "",
+   "y_label": "First guess includes a marked line",
+   "unit": "%",
+   "series": [
+    {
+     "name": "All turns",
+     "points": [
+      {
+       "x": "Claude-Opus-5.5",
+       "y": 43.71
+      },
+      {
+       "x": "GPT-6.1-Sol",
+       "y": 43.15
+      },
+      {
+       "x": "Nex-N2-Pro",
+       "y": 38.03
+      },
+      {
+       "x": "GLM-5.3",
+       "y": 36.75
+      },
+      {
+       "x": "Qwen3.8-27B",
+       "y": 35.65
+      },
+      {
+       "x": "DeepSeek-V4.1-Flash",
+       "y": 33.36
+      },
+      {
+       "x": "Qwen3-30B-A3B",
+       "y": 33.36
+      },
+      {
+       "x": "DeepSeek-V4-Pro",
+       "y": 32.87
+      },
+      {
+       "x": "Always guess last line",
+       "y": 54.59
+      }
+     ]
+    },
+    {
+     "name": "Marked line is not the last",
+     "points": [
+      {
+       "x": "Claude-Opus-5.5",
+       "y": 40.62
+      },
+      {
+       "x": "GPT-6.1-Sol",
+       "y": 45.71
+      },
+      {
+       "x": "Nex-N2-Pro",
+       "y": 40.87
+      },
+      {
+       "x": "GLM-5.3",
+       "y": 41.34
+      },
+      {
+       "x": "Qwen3.8-27B",
+       "y": 40.05
+      },
+      {
+       "x": "DeepSeek-V4.1-Flash",
+       "y": 36.97
+      },
+      {
+       "x": "Qwen3-30B-A3B",
+       "y": 31.26
+      },
+      {
+       "x": "DeepSeek-V4-Pro",
+       "y": 36.86
+      },
+      {
+       "x": "Always guess last line",
+       "y": 0.0
+      }
+     ]
+    }
+   ],
+   "source": "Tables 1 and C.1 of the paper",
+   "note": "The last-line rule scores zero, by definition, when the marked line is not the last. That is why the authors stress those turns."
+  },
+  {
+   "title": "Task success barely moves until the simulated user sees only a fifth of each reply",
+   "kind": "line",
+   "x_label": "Share of each reply the simulated user can read (%)",
+   "y_label": "Tasks finished",
+   "unit": "%",
+   "series": [
+    {
+     "name": "Every reply cut",
+     "points": [
+      {
+       "x": 0,
+       "y": 14.04
+      },
+      {
+       "x": 20,
+       "y": 51.1
+      },
+      {
+       "x": 40,
+       "y": 59.43
+      },
+      {
+       "x": 60,
+       "y": 61.18
+      },
+      {
+       "x": 80,
+       "y": 62.72
+      },
+      {
+       "x": 100,
+       "y": 60.53
+      }
+     ]
+    }
+   ],
+   "source": "Table B.3 of the paper",
+   "note": "Telecom support tasks, 456 conversations per point. The table gives no intervals. At 0% the user sees only protected text such as the greeting."
+  },
+  {
+   "title": "Good guesses save the most turns, but even random order saves about half as many",
+   "kind": "bar",
+   "x_label": "Order of the reply",
+   "y_label": "Average assistant turns (fewer is better)",
+   "unit": "turns",
+   "series": [
+    {
+     "name": "Average turns",
+     "points": [
+      {
+       "x": "Whole reply visible",
+       "y": 12.0
+      },
+      {
+       "x": "Original order",
+       "y": 22.04
+      },
+      {
+       "x": "Last line first",
+       "y": 18.29
+      },
+      {
+       "x": "Random order",
+       "y": 17.18
+      },
+      {
+       "x": "Nex-N2-Pro guess first",
+       "y": 14.82
+      },
+      {
+       "x": "GLM-5.3 guess first",
+       "y": 13.56
+      },
+      {
+       "x": "DeepSeek-V4-Pro guess first",
+       "y": 12.86
+      }
+     ]
+    }
+   ],
+   "source": "Table C.6 of the paper",
+   "note": "114 telecom tasks. All rows but the first let the simulated user read only 40% of each reply."
+  }
+ ],
+ "strengths": [
+  "The target comes from what real people did next, not from raters guessing what users want.",
+  "The reordering test keeps wording, length and tool calls fixed, so shorter or better writing cannot explain the result.",
+  "Simple baselines are reported, including the last-line rule that beats every main model overall.",
+  "Costs of training are measured too: valid tool calls by the fully fine-tuned 8B models fell from about 60% to almost zero.",
+  "The labels were compared with human judgement on several samples, and the agreement rates are published."
+ ],
+ "limits": [
+  "A reply to a line shows the person noticed it. It does not show what else they read. The authors say this too. The 47% of turns with no clear link were dropped, so a live system would face many turns with nothing to move.",
+  "The benefit was shown with simulated users that are cut off by design. No real person was given a reordered reply.",
+  "Finished tasks rose from 88 to 93 of 114 over the original order. The paper gives no significance test for that comparison, and by our check a net gain of 5 cannot reach the usual 5% level. The drop in turns is much firmer.",
+  "Mild limits did little harm. In Table B.3, a user seeing 40% of every reply still finished 59.43% of tasks, against 60.53% with full text. The 14.04% figure is for a user who sees almost nothing. In Table B.2 four of the five average drops are smaller than their spread.",
+  "Scores depend on how the question is put. Asked which line the user will reply to next, four models rose to about 60% overall (Table C.13), though they did worse on mid-reply turns.",
+  "About 95% of the turns come from one coding data set. Also, the \"below 46%\" ceiling covers the eight main models only: GPT-6.2-Sol reached 54.33% on a 300-turn subset (Table C.4)."
+ ],
+ "who_should_care": "People who design chat and coding assistants, and anyone who writes prompts for long answers. The practical hint is to put the line that needs a decision first, but only when you are fairly sure which line it is. Researchers get a new benchmark, with a strong warning about position shortcuts.",
+ "glossary": [
+  {
+   "term": "User focus",
+   "meaning": "The line or lines of a reply that the person's next message is about. The paper uses it as a stand-in for attention."
+  },
+  {
+   "term": "Mid-reply (non-terminal) turn",
+   "meaning": "A turn where the last line the person picked up on is not the final line of the reply. These are 46.34% of the benchmark."
+  },
+  {
+   "term": "Hit@1",
+   "meaning": "The share of turns where the model's first guess contains at least one correct line. A wide guess has an easier time."
+  },
+  {
+   "term": "Precision@1",
+   "meaning": "Of the lines in the first guess, the share that are correct. It punishes wide guesses."
+  },
+  {
+   "term": "Fine-tuning",
+   "meaning": "Training an existing model further on examples of one task."
+  },
+  {
+   "term": "Simulated user",
+   "meaning": "A language model that plays the part of the person in a conversation."
+  },
+  {
+   "term": "τ²-Bench Telecom",
+   "meaning": "A public test in which an assistant solves phone-support tasks by talking with a simulated customer."
+  }
+ ]
+}

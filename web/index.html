@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Research Radar</title>
+<meta name="description" content="The top AI papers each week, explained in plain words, rebuilt in code, and searched for questions worth publishing.">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="brand" href="#/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13.5l5 5L20.5 5"/></svg>Research Radar</a>
+  <nav aria-label="Main">
+    <a href="#/" data-nav="week">This week</a>
+    <a href="#/gaps" data-nav="gaps">Gaps to publish</a>
+    <a href="#/how" data-nav="how">How it runs</a>
+  </nav>
+  <label class="pick">Week <select id="week"></select></label>
+</header>
+<main id="main" tabindex="-1"></main>
+<div id="tip" role="status" hidden></div>
+<noscript><p style="padding:2rem">This site draws its charts with JavaScript. Please turn it on.</p></noscript>
+</body>
+</html>

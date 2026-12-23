@@ -1,0 +1,153 @@
+[
+  {
+    "title": "Which way of planting errors predicts how well a checker finds the errors AI really makes?",
+    "question": "If checkers of teaching material are ranked by a planted-error test, is the ranking the same for mistakes that a language model made by itself while writing the material? And which planting recipe gives the closest match?",
+    "why_open": "The paper accepts its judges on correctness after a planted-error test and warns that the result is an upper bound. It does not say how far above the truth it may be, and has no set of the models' own errors with checked labels. In our small rebuild a weak panel and a rule that cannot calculate both reached almost 100% on planted errors but only 66% and 46% on natural ones, while a fully trained panel caught 98%. So the size of the gap seems to depend on the checker, and that is what makes a planted test risky for choosing one. Our models are tiny and our texts very short, so this shows that the question is worth asking, not what the answer is for large models.",
+    "evidence": [
+      {
+        "arxiv_id": "2612.29149",
+        "says": "Section 5.3: the panel noticed all 37 planted errors and raised no false alarm on 16 controls. The author calls this an upper bound because planted errors often contradict the text around them."
+      },
+      {
+        "arxiv_id": "2612.29149",
+        "says": "Section 5.3: errors were planted in answers that the panel had already rated as fully correct, so mistakes that the panel tends to overlook could not enter the test."
+      }
+    ],
+    "hypotheses": [
+      "Checkers score higher on planted single-spot errors than on the writer's own errors, and the gap is larger for weaker checkers.",
+      "Carrying a planted error through the rest of the text, so that nothing clashes, closes at least half of the gap.",
+      "The ranking of checkers by planted errors agrees only weakly with their ranking by natural errors."
+    ],
+    "design": [
+      {
+        "title": "Collect natural errors",
+        "detail": "Let several small open models write worked solutions in maths and physics where a program can verify each step. Keep the wrong ones together with the place of the first mistake."
+      },
+      {
+        "title": "Make matched planted versions",
+        "detail": "For each natural error build three versions: a random planted error, the same slip in an otherwise correct text, and the same slip carried through to the end."
+      },
+      {
+        "title": "Run many checkers",
+        "detail": "Use at least ten checkers: rules, small trained classifiers, and open language models of different sizes, with and without a reference solution. Set all of them to the same false alarm rate."
+      },
+      {
+        "title": "Compare the rankings",
+        "detail": "Main measure: rank agreement between each planting recipe and natural errors, with intervals from resampling checkers and exercises. Fix the smallest difference of interest beforehand."
+      },
+      {
+        "title": "Test it on real teaching texts",
+        "detail": "Have two subject teachers mark errors in 200 AI-written explanations and check whether the best recipe also predicts these results."
+      }
+    ],
+    "contribution": "A tested recipe for planting errors that gives honest estimates of how well a checker works, and a warning about recipes that do not. The first three steps can start on one CPU with exercises from templates and tiny models, as in our rebuild. Language models as writers and checkers need a graphics card or an API budget, and the last step needs paid teachers.",
+    "closest_work": [
+      {
+        "title": "Toward Better Assessment of LLMs' Performance in Clinical Error Detection",
+        "url": "https://arxiv.org/abs/2608.16643",
+        "difference": "The closest one. It shows that common scores on injected-error test sets hide weak checkers, by comparing each faulty note with its clean partner. Going by the abstract, it does not compare injected errors with errors a model made itself."
+      },
+      {
+        "title": "PaperAudit-Bench: Benchmarking Error Detection in Research Papers for Critical Automated Peer Review",
+        "url": "https://arxiv.org/abs/2601.19916",
+        "difference": "Plants errors in research papers and mentions a transfer study with PubPeer comments, so it touches on real errors. These are human errors in papers, not errors made by AI, and the abstract does not compare ways of planting."
+      },
+      {
+        "title": "Towards Practical Benchmarking of Data Cleaning Techniques: On Generating Authentic Errors via Large Language Models",
+        "url": "https://arxiv.org/abs/2507.10934",
+        "difference": "Asks how to create realistic errors, but for tables in databases. It is not about text, teaching material or AI judges."
+      }
+    ],
+    "risks": [
+      "Strong language models may catch nearly everything of both kinds, which would leave no gap to study. Harder exercises or smaller checkers would then be needed.",
+      "Exercises that a program can verify may not stand for free explanations in biology or chemistry.",
+      "We searched arXiv with only four queries, so related work on mathematical reasoning errors may be missing."
+    ],
+    "venues": [
+      "BEA workshop",
+      "EMNLP",
+      "AIED"
+    ],
+    "novelty": 3,
+    "feasibility": 4,
+    "impact": 4
+  },
+  {
+    "title": "Are outdated textbook facts harder for AI to spot than false ones, and does the age of the change matter?",
+    "question": "When a language model checks a textbook passage, does it miss statements that used to be true more often than statements that were never true, and do misses fall as more years pass since the fact changed?",
+    "why_open": "The paper includes outdated facts because earlier work calls them the most frequent and hardest kind of error. It counts 119 false and 49 outdated statements, but its results only give one figure for all errors together. So a reader cannot tell whether the reason for including them holds in this setting. There is a plausible reason for an age effect: a model has read the old version in many texts and the new one in few, and that balance shifts over time. This matters for schools, because old textbooks are exactly where outdated facts sit. The two kinds must be compared on the same topic, since otherwise a difference could come from the topic alone.",
+    "evidence": [
+      {
+        "arxiv_id": "2612.29149",
+        "says": "Section 3.1: 168 errors, 119 false and 49 superseded, with superseded facts added on purpose as the hardest type."
+      },
+      {
+        "arxiv_id": "2612.29149",
+        "says": "Table 6 lists the shares of errors found and corrected per model for all errors together. No table or section splits them into false and superseded."
+      }
+    ],
+    "hypotheses": [
+      "On the same topic, models miss outdated statements more often than false ones.",
+      "Among outdated statements, misses fall as the number of years between the change and the model's training cutoff grows.",
+      "Models often mark an outdated statement as wrong but give a correction that is itself out of date."
+    ],
+    "design": [
+      {
+        "title": "Re-count the released results",
+        "detail": "The paper says items and judgements are public. If so, split found and corrected by error type for the public passages and fit a model with item and model effects. This runs on one CPU in a minute."
+      },
+      {
+        "title": "Build matched statements",
+        "detail": "Pick about 150 school facts with a known date of change. For each write a current, an outdated and a never-true version with the same sentence frame."
+      },
+      {
+        "title": "Control for how often each version is read",
+        "detail": "Estimate how common the old and the new version are in a public text collection, so that age and frequency can be separated."
+      },
+      {
+        "title": "Run checkers",
+        "detail": "Test open models of several sizes with known training cutoffs on all versions, in random order and in German and English. Measure misses, false alarms on the current version, and whether the correction is up to date."
+      },
+      {
+        "title": "Analyse with a plan fixed beforehand",
+        "detail": "Main test: the difference in misses between outdated and never-true versions of the same fact. Second test: the slope over years since the change."
+      }
+    ],
+    "contribution": "The first matched comparison of outdated and false statements for checking school texts that we know of, plus a rough guide to which facts a teacher should look up instead of trusting a model. The re-count needs only a CPU, provided the released files hold the judgements. We have not opened them. Running open models needs a graphics card, and the facts need a subject expert.",
+    "closest_work": [
+      {
+        "title": "Right Knowledge, Wrong Answer: Characterizing Parametric Temporal Conflict in Open-Weight Language Models",
+        "url": "https://arxiv.org/abs/2606.20959",
+        "difference": "Shows that models can hold both the old and the new fact and still answer with the old one. It asks who held a position, not whether a model notices an old fact in a text it is given to check."
+      },
+      {
+        "title": "Detecting Outdated Knowledge in Large Language Models",
+        "url": "https://arxiv.org/abs/2605.09195",
+        "difference": "Looks inside a model for signs that its own knowledge has aged, using dated Wikidata facts. It does not test the checking of texts or compare outdated with false statements."
+      },
+      {
+        "title": "V-DyKnow: A Dynamic Benchmark for Time-Sensitive Knowledge in Vision Language Models",
+        "url": "https://arxiv.org/abs/2603.16581",
+        "difference": "Measures how current the answers of image and text models are. It covers answering questions, not finding outdated statements in teaching texts."
+      },
+      {
+        "title": "Asking For An Old Friend: Diagnosing and Mitigating Temporal Failure Modes in LLM-based Statutory Question Answering",
+        "url": "https://arxiv.org/abs/2605.23497",
+        "difference": "Studies superseded rules in German law with 312 question and answer pairs. The field and the task differ, and going by the abstract it has no matched never-true statements."
+      }
+    ],
+    "risks": [
+      "The re-count rests on at most 49 outdated statements, and strong models find almost all errors, so it can only give a first hint.",
+      "How often a model has read each version can only be estimated, because training data are mostly secret.",
+      "Some facts change by definition, such as Pluto, and others by discovery. Mixing them could blur the result."
+    ],
+    "venues": [
+      "BEA workshop",
+      "ACL Findings",
+      "LREC"
+    ],
+    "novelty": 4,
+    "feasibility": 4,
+    "impact": 3
+  }
+]

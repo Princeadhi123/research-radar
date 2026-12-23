@@ -1,0 +1,572 @@
+{
+  "claim": "In both classroom studies the Guided Learning cohort scored lower on the unaided post-test (13.0 and 16.5 points lower; Welch t tests p=.002 and p<.001), and both gaps held after adjusting for pretest scores.",
+  "built": "A re-analysis and simulation, not a replication with students. The script (1) recomputes the paper's Table 2 statistics from its means and SDs (8 of 8 rows match within rounding); (2) widens each gap's margin of error to allow students in the same cohort to resemble each other, and finds the resemblance (ICC) at which the gap stops being distinguishable from zero; (3) simulates 20,000 pairs of studies per setting in which the mode has no effect, with the paper's cohort sizes, spreads and cohort swap, and counts how often the paper's two analyses (Welch t test, pretest-adjusted regression) still report a gap; (4) estimates how many cohorts a fair test would need.",
+  "differences": [
+    "No students, no AI tutor and no raw scores: everything is rebuilt from published means, SDs and sample sizes.",
+    "The true ICC is unknown. With one cohort per condition the post-tests cannot reveal it, so we scan a range. The 0.05-0.15 yardstick (Hedges & Hedberg, 2006 working paper) comes from US schools, not master's cohorts.",
+    "The paper's two pretest gaps hint at an ICC near 0.13, but the interval runs from 0.01 to 0.88, and the second pretest may also reflect what each cohort did in Study 1.",
+    "Simulated scores are bell-shaped and not cut off at 0 and 100.",
+    "Scores from the same student in the two studies are treated as unrelated. Assuming a correlation of 0.5 changes the two-study false-alarm rate at ICC 0.10 from 5.3% to 3.7%.",
+    "The paper calls its results exploratory and not causal, and lists the intact cohorts as a limit. We put numbers on that limit; we do not correct an overclaim."
+  ],
+  "verdict": "partly",
+  "verdict_reason": "One study at a time, the evidence is fragile: the 95% interval reaches zero once the ICC hits 0.06 (Study 1) or 0.09 (Study 2). At ICC 0.10 the paper's t test finds a gap in 32% of worlds with no effect, not 5%. Two such gaps in the same direction are harder to blame on chance: 0.4% of no-effect worlds at ICC 0.10 and 1.0% at 0.15, and nearly none if a cohort's edge is lasting, because the authors swapped the cohorts. This covers chance differences between cohorts only. It cannot rule out carry-over from Study 1 or an instructor effect.",
+  "metrics": [
+    {
+      "name": "ICC at which the Study 1 post-test gap reaches zero",
+      "value": 0.058
+    },
+    {
+      "name": "ICC at which the Study 2 post-test gap reaches zero",
+      "value": 0.09
+    },
+    {
+      "name": "Same, average of both gaps (cohort edge new each session)",
+      "value": 0.165
+    },
+    {
+      "name": "False alarms at ICC 0.10, one study, t test",
+      "value": 32.1,
+      "unit": "%",
+      "lo": 31.4,
+      "hi": 32.7
+    },
+    {
+      "name": "False alarms at ICC 0.10, one study, pretest-adjusted",
+      "value": 29.5,
+      "unit": "%",
+      "lo": 28.9,
+      "hi": 30.1
+    },
+    {
+      "name": "Both studies falsely significant, same direction, ICC 0.10",
+      "value": 5.3,
+      "unit": "%",
+      "lo": 4.8,
+      "hi": 5.7
+    },
+    {
+      "name": "Both gaps as large as reported by chance, ICC 0.10",
+      "value": 0.38,
+      "unit": "%",
+      "lo": 0.27,
+      "hi": 0.49
+    },
+    {
+      "name": "p value treating the two gaps as two observations",
+      "value": 0.075
+    },
+    {
+      "name": "ICC implied by the paper's two pretest gaps",
+      "value": 0.13,
+      "unit": "",
+      "lo": 0.01,
+      "hi": 0.88
+    },
+    {
+      "name": "Pretest slope implied by the Study 2 adjustment",
+      "value": 0.0,
+      "unit": "pts per pt"
+    },
+    {
+      "name": "Power, same 54 students, randomised inside each class",
+      "value": 92.7,
+      "unit": "%",
+      "lo": 92.2,
+      "hi": 93.2
+    },
+    {
+      "name": "Power, 4 cohorts per condition, ICC 0.10",
+      "value": 82.1,
+      "unit": "%",
+      "lo": 81.7,
+      "hi": 82.5
+    }
+  ],
+  "charts": [
+    {
+      "title": "If classmates resemble each other even a little, one study alone raises false alarms: 32% at ICC 0.10",
+      "kind": "line",
+      "x_label": "Resemblance within a cohort (ICC)",
+      "y_label": "No-effect worlds that look significant",
+      "unit": "%",
+      "series": [
+        {
+          "name": "One study, t test",
+          "points": [
+            {
+              "x": 0.0,
+              "y": 5.22,
+              "lo": 5.07,
+              "hi": 5.37
+            },
+            {
+              "x": 0.02,
+              "y": 11.46,
+              "lo": 11.12,
+              "hi": 11.81
+            },
+            {
+              "x": 0.05,
+              "y": 20.39,
+              "lo": 19.94,
+              "hi": 20.84
+            },
+            {
+              "x": 0.1,
+              "y": 32.05,
+              "lo": 31.42,
+              "hi": 32.69
+            },
+            {
+              "x": 0.15,
+              "y": 40.77,
+              "lo": 40.14,
+              "hi": 41.39
+            },
+            {
+              "x": 0.2,
+              "y": 47.59,
+              "lo": 46.82,
+              "hi": 48.36
+            },
+            {
+              "x": 0.3,
+              "y": 57.45,
+              "lo": 56.66,
+              "hi": 58.23
+            }
+          ]
+        },
+        {
+          "name": "One study, pretest-adjusted",
+          "points": [
+            {
+              "x": 0.0,
+              "y": 4.65,
+              "lo": 4.56,
+              "hi": 4.74
+            },
+            {
+              "x": 0.02,
+              "y": 10.31,
+              "lo": 10.0,
+              "hi": 10.62
+            },
+            {
+              "x": 0.05,
+              "y": 18.77,
+              "lo": 18.3,
+              "hi": 19.24
+            },
+            {
+              "x": 0.1,
+              "y": 29.5,
+              "lo": 28.93,
+              "hi": 30.07
+            },
+            {
+              "x": 0.15,
+              "y": 37.56,
+              "lo": 37.05,
+              "hi": 38.06
+            },
+            {
+              "x": 0.2,
+              "y": 43.79,
+              "lo": 43.02,
+              "hi": 44.56
+            },
+            {
+              "x": 0.3,
+              "y": 52.75,
+              "lo": 51.94,
+              "hi": 53.56
+            }
+          ]
+        },
+        {
+          "name": "Both studies, cohort edge changes by session",
+          "points": [
+            {
+              "x": 0.0,
+              "y": 0.19,
+              "lo": 0.13,
+              "hi": 0.25
+            },
+            {
+              "x": 0.02,
+              "y": 0.71,
+              "lo": 0.59,
+              "hi": 0.83
+            },
+            {
+              "x": 0.05,
+              "y": 2.12,
+              "lo": 1.92,
+              "hi": 2.32
+            },
+            {
+              "x": 0.1,
+              "y": 5.26,
+              "lo": 4.81,
+              "hi": 5.71
+            },
+            {
+              "x": 0.15,
+              "y": 8.45,
+              "lo": 7.94,
+              "hi": 8.95
+            },
+            {
+              "x": 0.2,
+              "y": 11.52,
+              "lo": 10.89,
+              "hi": 12.15
+            },
+            {
+              "x": 0.3,
+              "y": 16.47,
+              "lo": 15.67,
+              "hi": 17.27
+            }
+          ]
+        },
+        {
+          "name": "Both studies, cohort edge is lasting",
+          "points": [
+            {
+              "x": 0.0,
+              "y": 0.19,
+              "lo": 0.13,
+              "hi": 0.25
+            },
+            {
+              "x": 0.02,
+              "y": 0.12,
+              "lo": 0.06,
+              "hi": 0.19
+            },
+            {
+              "x": 0.05,
+              "y": 0.11,
+              "lo": 0.05,
+              "hi": 0.17
+            },
+            {
+              "x": 0.1,
+              "y": 0.08,
+              "lo": 0.04,
+              "hi": 0.12
+            },
+            {
+              "x": 0.15,
+              "y": 0.08,
+              "lo": 0.03,
+              "hi": 0.13
+            },
+            {
+              "x": 0.2,
+              "y": 0.06,
+              "lo": 0.01,
+              "hi": 0.11
+            },
+            {
+              "x": 0.3,
+              "y": 0.04,
+              "lo": 0.0,
+              "hi": 0.08
+            }
+          ]
+        }
+      ],
+      "source": "Our rebuild (simulation)",
+      "note": "A sound test stays at 5% for one study. 'Both' means both significant in the same direction."
+    },
+    {
+      "title": "Taken alone, neither gap is clear of zero at ICC 0.10; the average of the two still is at 0.15",
+      "kind": "dot",
+      "x_label": "Assumed resemblance within a cohort",
+      "y_label": "Post-test gap, Guided minus comparison",
+      "unit": "points",
+      "series": [
+        {
+          "name": "Study 1 (vs instructor)",
+          "points": [
+            {
+              "x": "ICC 0.00",
+              "y": -13.0,
+              "lo": -20.98,
+              "hi": -5.02
+            },
+            {
+              "x": "ICC 0.05",
+              "y": -13.0,
+              "lo": -25.42,
+              "hi": -0.58
+            },
+            {
+              "x": "ICC 0.10",
+              "y": -13.0,
+              "lo": -28.96,
+              "hi": 2.96
+            },
+            {
+              "x": "ICC 0.15",
+              "y": -13.0,
+              "lo": -32.16,
+              "hi": 6.16
+            }
+          ]
+        },
+        {
+          "name": "Study 2 (vs General Mode)",
+          "points": [
+            {
+              "x": "ICC 0.00",
+              "y": -16.5,
+              "lo": -25.1,
+              "hi": -7.9
+            },
+            {
+              "x": "ICC 0.05",
+              "y": -16.5,
+              "lo": -29.89,
+              "hi": -3.11
+            },
+            {
+              "x": "ICC 0.10",
+              "y": -16.5,
+              "lo": -33.71,
+              "hi": 0.71
+            },
+            {
+              "x": "ICC 0.15",
+              "y": -16.5,
+              "lo": -37.16,
+              "hi": 4.16
+            }
+          ]
+        },
+        {
+          "name": "Average of the two",
+          "points": [
+            {
+              "x": "ICC 0.00",
+              "y": -14.75,
+              "lo": -20.62,
+              "hi": -8.88
+            },
+            {
+              "x": "ICC 0.05",
+              "y": -14.75,
+              "lo": -23.88,
+              "hi": -5.62
+            },
+            {
+              "x": "ICC 0.10",
+              "y": -14.75,
+              "lo": -26.49,
+              "hi": -3.01
+            },
+            {
+              "x": "ICC 0.15",
+              "y": -14.75,
+              "lo": -28.84,
+              "hi": -0.66
+            }
+          ]
+        }
+      ],
+      "source": "Our rebuild, from Table 2 of the paper",
+      "note": "95% intervals with the ICC taken as known. The average mixes two different comparisons and assumes cohort effects are new each session, the less favourable of our two cases."
+    },
+    {
+      "title": "The worksheet advantage is even easier to explain away than the post-test gap",
+      "kind": "bar",
+      "y_label": "ICC at which the 95% interval reaches zero",
+      "series": [
+        {
+          "name": "Break-even ICC",
+          "points": [
+            {
+              "x": "Worksheet, Study 1",
+              "y": 0.02
+            },
+            {
+              "x": "Worksheet, Study 2",
+              "y": 0.021
+            },
+            {
+              "x": "Post-test, Study 1",
+              "y": 0.058
+            },
+            {
+              "x": "Post-test, Study 2",
+              "y": 0.09
+            }
+          ]
+        }
+      ],
+      "source": "Our rebuild, from Table 2 of the paper",
+      "note": "Higher bars mean sturdier evidence. A common planning range is 0.05 to 0.15."
+    },
+    {
+      "title": "A fair test at ICC 0.10 needs about 4 cohorts per condition; the paper had one",
+      "kind": "line",
+      "x_label": "Cohorts of 27 students per condition",
+      "y_label": "Chance of detecting a 14.75-point gap",
+      "unit": "%",
+      "series": [
+        {
+          "name": "ICC 0.05",
+          "points": [
+            {
+              "x": 2,
+              "y": 41.57,
+              "lo": 40.56,
+              "hi": 42.58
+            },
+            {
+              "x": 3,
+              "y": 81.93,
+              "lo": 81.32,
+              "hi": 82.55
+            },
+            {
+              "x": 4,
+              "y": 95.84,
+              "lo": 95.59,
+              "hi": 96.09
+            },
+            {
+              "x": 5,
+              "y": 99.07,
+              "lo": 98.94,
+              "hi": 99.2
+            },
+            {
+              "x": 6,
+              "y": 99.85,
+              "lo": 99.81,
+              "hi": 99.9
+            },
+            {
+              "x": 8,
+              "y": 100.0,
+              "lo": 100.0,
+              "hi": 100.0
+            },
+            {
+              "x": 10,
+              "y": 100.0,
+              "lo": 100.0,
+              "hi": 100.0
+            }
+          ]
+        },
+        {
+          "name": "ICC 0.10",
+          "points": [
+            {
+              "x": 2,
+              "y": 29.18,
+              "lo": 28.0,
+              "hi": 30.36
+            },
+            {
+              "x": 3,
+              "y": 62.51,
+              "lo": 61.75,
+              "hi": 63.27
+            },
+            {
+              "x": 4,
+              "y": 82.12,
+              "lo": 81.69,
+              "hi": 82.55
+            },
+            {
+              "x": 5,
+              "y": 92.29,
+              "lo": 91.96,
+              "hi": 92.63
+            },
+            {
+              "x": 6,
+              "y": 96.79,
+              "lo": 96.53,
+              "hi": 97.05
+            },
+            {
+              "x": 8,
+              "y": 99.58,
+              "lo": 99.46,
+              "hi": 99.7
+            },
+            {
+              "x": 10,
+              "y": 99.88,
+              "lo": 99.8,
+              "hi": 99.95
+            }
+          ]
+        },
+        {
+          "name": "ICC 0.15",
+          "points": [
+            {
+              "x": 2,
+              "y": 22.19,
+              "lo": 21.21,
+              "hi": 23.17
+            },
+            {
+              "x": 3,
+              "y": 48.34,
+              "lo": 47.51,
+              "hi": 49.18
+            },
+            {
+              "x": 4,
+              "y": 67.32,
+              "lo": 66.58,
+              "hi": 68.06
+            },
+            {
+              "x": 5,
+              "y": 80.73,
+              "lo": 80.23,
+              "hi": 81.23
+            },
+            {
+              "x": 6,
+              "y": 88.85,
+              "lo": 88.12,
+              "hi": 89.57
+            },
+            {
+              "x": 8,
+              "y": 96.74,
+              "lo": 96.54,
+              "hi": 96.94
+            },
+            {
+              "x": 10,
+              "y": 99.02,
+              "lo": 98.86,
+              "hi": 99.18
+            }
+          ]
+        }
+      ],
+      "source": "Our rebuild (simulation)",
+      "note": "t test on cohort averages, no cohort swap. Power of 80% is the usual target."
+    }
+  ],
+  "seed": 20261223,
+  "runtime_s": 18.9,
+  "repeats": {
+    "partly": 4
+  }
+}

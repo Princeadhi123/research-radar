@@ -1,0 +1,444 @@
+{
+ "claim": "More than half of the significant results from studies with one or two classes per condition include zero at ICC 0.10.",
+ "built": "An audit of printed numbers: no student data, no new experiment. Nine arXiv searches (December 2022 to December 2026) returned 279 records of 219 papers. We opened 69; 16 qualified, giving 17 comparisons. In each, one group had an AI chat tool or tutor, a separate group had none or another version, and both took a test afterwards. 4 papers gave whole classes one condition, 2 do not say who was assigned and 10 assigned students one by one. These three kinds are kept apart. For each significant gap the script widens the 95% interval to allow for classmates being alike and finds the ICC at which it reaches zero. Every number is in the script with its table or section. The inclusion and pass/fail rules were written before the first search and not changed.",
+ "differences": [
+  "Only 3 results of the kind in question. If the true share is 80%, an 80% chance of a clear answer takes about 23.",
+  "arXiv only. The full study also searches ERIC and the main learning-technology venues.",
+  "One AI reader chose the papers and copied the numbers, reading each number twice. The full study has two people working separately.",
+  "The rules were fixed in the script before the first search, not filed in a public registry.",
+  "The ICC is assumed, not measured. The full study asks authors for class-level scores to estimate it.",
+  "Where a paper does not print its number of classes, one class per 30 learners is assumed. The full study asks the authors.",
+  "Too few results to split by number of classes, or by whether AI helped or hurt.",
+  "The table is in this script. There is no calculator for authors and reviewers yet."
+ ],
+ "verdict": "inconclusive",
+ "verdict_reason": "The rule asks for at least 5 significant results from papers with one or two whole classes per condition. Only 3 turned up in 69 opened papers, so the pilot can neither confirm nor reject the hypothesis. 3 of 3 reach zero at ICC 0.10. That is the predicted direction, but the true share could be anywhere from 29% to 100%. At ICC 0.05, 2 of 3 reach zero. Much of this is arithmetic: with one class of 30 per condition a gap must exceed 1.08 SD to survive ICC 0.10, and these gaps are 0.64 to 1.04 SD.",
+ "metrics": [
+  {
+   "name": "Papers that qualified",
+   "value": 16.0,
+   "unit": "papers"
+  },
+  {
+   "name": "Main set: significant results, one or two whole classes per condition (5 needed)",
+   "value": 3.0,
+   "unit": "results"
+  },
+  {
+   "name": "Main set: share that reaches zero at ICC 0.05",
+   "value": 66.67,
+   "unit": "%",
+   "lo": 9.43,
+   "hi": 99.16
+  },
+  {
+   "name": "Main set: share that reaches zero at ICC 0.10 (decides the verdict)",
+   "value": 100.0,
+   "unit": "%",
+   "lo": 29.24,
+   "hi": 100.0
+  },
+  {
+   "name": "Main set: share that reaches zero at ICC 0.15",
+   "value": 100.0,
+   "unit": "%",
+   "lo": 29.24,
+   "hi": 100.0
+  },
+  {
+   "name": "Not stated who was assigned: share that reaches zero at ICC 0.10",
+   "value": 50.0,
+   "unit": "%",
+   "lo": 1.26,
+   "hi": 98.74
+  },
+  {
+   "name": "Assigned one by one: share that would reach zero at ICC 0.10, had it been classes",
+   "value": 75.0,
+   "unit": "%",
+   "lo": 19.41,
+   "hi": 99.37
+  },
+  {
+   "name": "Whole-class papers that mention the class problem",
+   "value": 25.0,
+   "unit": "%",
+   "lo": 0.63,
+   "hi": 80.59
+  },
+  {
+   "name": "Median size of the gap, whole classes",
+   "value": 0.65,
+   "unit": "SD"
+  },
+  {
+   "name": "Median size of the gap, students assigned one by one",
+   "value": 0.29,
+   "unit": "SD"
+  },
+  {
+   "name": "False alarms at ICC 0.10, one class per condition: usual t test (simulated)",
+   "value": 34.11,
+   "unit": "%",
+   "lo": 33.43,
+   "hi": 34.78
+  },
+  {
+   "name": "False alarms at ICC 0.10, one class per condition: corrected (simulated)",
+   "value": 4.8,
+   "unit": "%",
+   "lo": 4.51,
+   "hi": 5.1
+  }
+ ],
+ "charts": [
+  {
+   "title": "3 of 3 significant whole-class gaps reach zero at ICC 0.10, but 3 results are too few for a verdict",
+   "kind": "dot",
+   "x_label": "Whole-class comparison",
+   "y_label": "Gap in scores, AI group minus the other group (SD)",
+   "unit": "SD",
+   "series": [
+    {
+     "name": "Students treated as independent",
+     "points": [
+      {
+       "x": "Fractions, grade 5 against grade 4 (2608.04892)",
+       "y": -1.04,
+       "lo": -1.8,
+       "hi": -0.28
+      },
+      {
+       "x": "Physics course, one semester against another (2312.02422)",
+       "y": -0.65,
+       "lo": -1.11,
+       "hi": -0.19
+      },
+      {
+       "x": "Writing knowledge, one class against another (2506.19364)",
+       "y": 0.64,
+       "lo": 0.08,
+       "hi": 1.21
+      }
+     ]
+    },
+    {
+     "name": "Classmates alike (ICC 0.10)",
+     "points": [
+      {
+       "x": "Fractions, grade 5 against grade 4 (2608.04892)",
+       "y": -1.04,
+       "lo": -2.21,
+       "hi": 0.13
+      },
+      {
+       "x": "Physics course, one semester against another (2312.02422)",
+       "y": -0.65,
+       "lo": -1.7,
+       "hi": 0.4
+      },
+      {
+       "x": "Writing knowledge, one class against another (2506.19364)",
+       "y": 0.64,
+       "lo": -0.47,
+       "hi": 1.76
+      }
+     ]
+    }
+   ],
+   "source": "Means, SDs and sizes printed in the three papers, our calculation",
+   "note": "95% intervals, one class per condition. Also reaching zero at ICC 0.10: 3 of 3 with each paper's strongest printed test, 2 of 2 without the doubtful 2506.19364, and 9 of 9 if every significant printed test of these same gaps is counted."
+  },
+  {
+   "title": "2 of 3 whole-class gaps include zero before the ICC reaches 0.05, the low end of the range we test",
+   "kind": "bar",
+   "x_label": "Paper, learners in each group and gap",
+   "y_label": "ICC at which the 95% interval reaches zero",
+   "unit": "",
+   "series": [
+    {
+     "name": "Whole classes",
+     "points": [
+      {
+       "x": "2608.04892: 13 + 9 learners, −1.04 SD",
+       "y": 0.066
+      },
+      {
+       "x": "2312.02422: 36 + 40 learners, −0.65 SD",
+       "y": 0.026
+      },
+      {
+       "x": "2506.19364: 27 + 25 learners, +0.64 SD",
+       "y": 0.011
+      }
+     ]
+    },
+    {
+     "name": "Not stated",
+     "points": [
+      {
+       "x": "2611.09898: 190 + 190 learners, +0.64 SD",
+       "y": 0.284
+      },
+      {
+       "x": "2504.00636: 16 + 12 learners, +0.94 SD",
+       "y": 0.03
+      }
+     ]
+    },
+    {
+     "name": "One by one, had it been classes of 30",
+     "points": [
+      {
+       "x": "2507.07357: 38 + 31 learners, +1.25 SD",
+       "y": 0.146
+      },
+      {
+       "x": "2606.22328: 27 + 34 learners, +0.87 SD",
+       "y": 0.06
+      },
+      {
+       "x": "2609.21194: 29 + 26 learners, −0.74 SD",
+       "y": 0.032
+      },
+      {
+       "x": "2610.40031: 37 + 37 learners, +0.56 SD",
+       "y": 0.013
+      }
+     ]
+    }
+   ],
+   "source": "Every significant lead result, our calculation",
+   "note": "Clear of zero at ICC 0.05, 0.10, 0.15: whole classes 1, 0, 0 of 3; not stated 1, 1, 1 of 2. Papers that assigned students one by one need no class correction. Their bars only show what the same numbers would be worth in whole classes (2, 1, 0 of 4)."
+  },
+  {
+   "title": "Of 69 papers opened, 23 do not print the numbers our check needs",
+   "kind": "bar",
+   "x_label": "What happened to the paper",
+   "y_label": "Papers",
+   "unit": "",
+   "series": [
+    {
+     "name": "Papers",
+     "points": [
+      {
+       "x": "Qualified",
+       "y": 16
+      },
+      {
+       "x": "Numbers our check needs are not printed",
+       "y": 23
+      },
+      {
+       "x": "No test of what learners can do without the tool",
+       "y": 11
+      },
+      {
+       "x": "Groups formed by use, or same people in both",
+       "y": 6
+      },
+      {
+       "x": "Paid crowd workers",
+       "y": 6
+      },
+      {
+       "x": "Not an AI chat tool or tutor",
+       "y": 2
+      },
+      {
+       "x": "Study plan without results",
+       "y": 2
+      },
+      {
+       "x": "Assigned one by one, after the first ten",
+       "y": 2
+      },
+      {
+       "x": "Probably the same learners as 2506.19364",
+       "y": 1
+      }
+     ]
+    }
+   ],
+   "source": "Our reading of the papers; their ids are listed in the script",
+   "note": "9 papers gave whole classes one condition and compared learning; 5 of them are among the 23. Some of the 23 report sound results in another form, such as medians, odds ratios or standardised effects."
+  },
+  {
+   "title": "With one class of 30 per condition, only gaps above 1.08 SD survive an ICC of 0.10",
+   "kind": "line",
+   "x_label": "How alike classmates are (ICC)",
+   "y_label": "Smallest gap whose 95% interval stays clear of zero (SD)",
+   "unit": "SD",
+   "series": [
+    {
+     "name": "1 class per condition",
+     "points": [
+      {
+       "x": 0,
+       "y": 0.52
+      },
+      {
+       "x": 0.025,
+       "y": 0.69
+      },
+      {
+       "x": 0.05,
+       "y": 0.83
+      },
+      {
+       "x": 0.075,
+       "y": 0.96
+      },
+      {
+       "x": 0.1,
+       "y": 1.08
+      },
+      {
+       "x": 0.125,
+       "y": 1.19
+      },
+      {
+       "x": 0.15,
+       "y": 1.3
+      },
+      {
+       "x": 0.2,
+       "y": 1.51
+      },
+      {
+       "x": 0.25,
+       "y": 1.71
+      }
+     ]
+    },
+    {
+     "name": "2 classes per condition",
+     "points": [
+      {
+       "x": 0,
+       "y": 0.36
+      },
+      {
+       "x": 0.025,
+       "y": 0.48
+      },
+      {
+       "x": 0.05,
+       "y": 0.57
+      },
+      {
+       "x": 0.075,
+       "y": 0.66
+      },
+      {
+       "x": 0.1,
+       "y": 0.73
+      },
+      {
+       "x": 0.125,
+       "y": 0.8
+      },
+      {
+       "x": 0.15,
+       "y": 0.87
+      },
+      {
+       "x": 0.2,
+       "y": 0.99
+      },
+      {
+       "x": 0.25,
+       "y": 1.11
+      }
+     ]
+    },
+    {
+     "name": "5 classes per condition",
+     "points": [
+      {
+       "x": 0,
+       "y": 0.23
+      },
+      {
+       "x": 0.025,
+       "y": 0.3
+      },
+      {
+       "x": 0.05,
+       "y": 0.36
+      },
+      {
+       "x": 0.075,
+       "y": 0.41
+      },
+      {
+       "x": 0.1,
+       "y": 0.45
+      },
+      {
+       "x": 0.125,
+       "y": 0.49
+      },
+      {
+       "x": 0.15,
+       "y": 0.53
+      },
+      {
+       "x": 0.2,
+       "y": 0.6
+      },
+      {
+       "x": 0.25,
+       "y": 0.67
+      }
+     ]
+    },
+    {
+     "name": "10 classes per condition",
+     "points": [
+      {
+       "x": 0,
+       "y": 0.16
+      },
+      {
+       "x": 0.025,
+       "y": 0.21
+      },
+      {
+       "x": 0.05,
+       "y": 0.25
+      },
+      {
+       "x": 0.075,
+       "y": 0.29
+      },
+      {
+       "x": 0.1,
+       "y": 0.32
+      },
+      {
+       "x": 0.125,
+       "y": 0.35
+      },
+      {
+       "x": 0.15,
+       "y": 0.37
+      },
+      {
+       "x": 0.2,
+       "y": 0.42
+      },
+      {
+       "x": 0.25,
+       "y": 0.47
+      }
+     ]
+    }
+   ],
+   "source": "Our calculation, classes of 30, equal groups",
+   "note": "Endless students in one class would only lower 1.08 to 0.92 SD. 2612.02860, with 13 and 17 classes, groups pupils by class in its own test of a gap of 5.43 points: p = .020, or .059 after its correction for six tests."
+  }
+ ],
+ "seed": 20261223,
+ "runtime_s": 0.4
+}

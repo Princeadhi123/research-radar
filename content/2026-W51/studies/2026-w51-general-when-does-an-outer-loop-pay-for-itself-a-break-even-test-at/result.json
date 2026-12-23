@@ -1,0 +1,836 @@
+{
+  "claim": "At equal token cost, the outer loop's edge shrinks as the starting procedure gets better, and turns negative for a well-tuned one.",
+  "built": "Real nested loops on real data. The system is a linear classifier with 65 weights that tells two digits from two others. The inner loop edits the weights and keeps edits that score better on a visible slice. The improver is two settings: edit size and share of weights touched. Slices: 60 visible, 60 sealed, 400 report images. Four arms get the same budget per task: one long run, two frozen tries, a loop that adjusts its own edit size, and nested loops that spend half the budget on an edited improver. We vary the start (four quality quarters of 36 graded improvers, plus the best), the budget (50, 150, 450 scored versions per task) and the series length (1 to 16 tasks), in 60 repeats: 900 series. A probe tries 3 edited improvers on 2 practice tasks to guess who wins. It costs 31% of a 16-task budget; scoring only the start costs 12.5%.",
+  "differences": [
+    "No language model or agent: the improver is two numbers, not a prompt or a library of lessons.",
+    "Small digit-sorting tasks from scikit-learn's bundled data, not agent task series such as CyberGym.",
+    "The budget counts scored versions, not tokens. Caching and tool time are not priced.",
+    "One simple outer loop: one edited improver per task, on half the budget. Other splits and cleverer outer loops are untested.",
+    "Starting quality is a grade on practice tasks, not three improver prompts. The cost of finding the tuned start is not charged.",
+    "Tasks within a series are alike and reuse the same images, which favours carrying an improver forward.",
+    "The probe is checked on new repeats from the same family of tasks, and its cost is not charged to the nested arm.",
+    "The rule was written before this run but after our earlier rebuild had shown a similar pattern on one-against-one digit tasks. New tasks and a new seed, but not a blind test."
+  ],
+  "verdict": "supports",
+  "verdict_reason": "9 of 9 checks held. Edge over one long run at budgets 50 / 150 / 450: weakest quarter +15.3 [+13.9, +16.8] / +17.5 [+15.6, +19.5] / +11.2 [+9.1, +13.4]; tuned start -6.2 [-7.1, -5.4] / -3.6 [-4.0, -3.3] / -1.4 [-1.6, -1.2]; slope per quality step -5.4 [-5.8, -5.0] / -4.6 [-5.0, -4.2] / -2.8 [-3.2, -2.3]. Against the self-adjusting loop, nested was ahead in 0 of 15 cells and behind in 12. Hypothesis 2 (series length) held; for the tuned start alone, later tasks changed the edge by -0.8 [-1.3, -0.3]. Hypothesis 3 (probe) held: right on 70% of unseen series, against 60% for always guessing the more common sign. The start's own score alone (added later): 81%.",
+  "metrics": [
+    {
+      "name": "Break-even gap behind the best improver, 4 tasks, budget 50",
+      "value": 14.75,
+      "unit": "points",
+      "lo": 8.42,
+      "hi": 21.05
+    },
+    {
+      "name": "Break-even gap behind the best improver, 4 tasks, budget 150",
+      "value": 13.09,
+      "unit": "points",
+      "lo": 7.88,
+      "hi": 17.93
+    },
+    {
+      "name": "Break-even gap behind the best improver, 4 tasks, budget 450",
+      "value": 10.7,
+      "unit": "points",
+      "lo": 3.55,
+      "hi": null
+    },
+    {
+      "name": "Break-even gap behind the best improver, 16 tasks, budget 50",
+      "value": 6.87,
+      "unit": "points",
+      "lo": 5.83,
+      "hi": 7.85
+    },
+    {
+      "name": "Break-even gap behind the best improver, 16 tasks, budget 150",
+      "value": 5.17,
+      "unit": "points",
+      "lo": 4.54,
+      "hi": 6.22
+    },
+    {
+      "name": "Break-even gap behind the best improver, 16 tasks, budget 450",
+      "value": 2.52,
+      "unit": "points",
+      "lo": 2.25,
+      "hi": 2.8
+    },
+    {
+      "name": "Edge on tasks 9-16 minus tasks 1-8, four quarters, all budgets",
+      "value": 3.76,
+      "unit": "points",
+      "lo": 3.21,
+      "hi": 4.31
+    },
+    {
+      "name": "Edge on tasks 9-16 minus tasks 1-8, tuned start, all budgets (added later)",
+      "value": -0.83,
+      "unit": "points",
+      "lo": -1.34,
+      "hi": -0.34
+    },
+    {
+      "name": "Nested minus self-adjusting loop, mean of all cells",
+      "value": -3.59,
+      "unit": "points",
+      "lo": -3.87,
+      "hi": -3.31
+    },
+    {
+      "name": "Probe: sign of the edge called right on unseen series",
+      "value": 70.44,
+      "unit": "%",
+      "lo": 68.0,
+      "hi": 73.0
+    },
+    {
+      "name": "Probe minus always guessing the more common sign",
+      "value": 10.0,
+      "unit": "points",
+      "lo": 7.56,
+      "hi": 12.56
+    },
+    {
+      "name": "The start's own score alone: sign called right (added later)",
+      "value": 80.78,
+      "unit": "%",
+      "lo": 78.44,
+      "hi": 83.0
+    }
+  ],
+  "charts": [
+    {
+      "title": "Nested beats one long run once the start trails the best improver by 6.9 / 5.2 / 2.5 points (budgets 50 / 150 / 450)",
+      "kind": "line",
+      "x_label": "Points the starting improver trails the best one on practice tasks",
+      "y_label": "Nested minus one long run (points)",
+      "unit": "points",
+      "series": [
+        {
+          "name": "Budget 50",
+          "points": [
+            {
+              "x": 32.48,
+              "y": 15.34,
+              "lo": 13.94,
+              "hi": 16.78
+            },
+            {
+              "x": 15.81,
+              "y": 5.31,
+              "lo": 3.77,
+              "hi": 6.91
+            },
+            {
+              "x": 3.41,
+              "y": -2.06,
+              "lo": -2.8,
+              "hi": -1.28
+            },
+            {
+              "x": 1.24,
+              "y": -5.79,
+              "lo": -6.66,
+              "hi": -4.99
+            },
+            {
+              "x": 0.0,
+              "y": -6.21,
+              "lo": -7.11,
+              "hi": -5.44
+            }
+          ]
+        },
+        {
+          "name": "Budget 150",
+          "points": [
+            {
+              "x": 32.39,
+              "y": 17.54,
+              "lo": 15.62,
+              "hi": 19.48
+            },
+            {
+              "x": 6.98,
+              "y": 0.88,
+              "lo": 0.22,
+              "hi": 1.53
+            },
+            {
+              "x": 3.2,
+              "y": -0.95,
+              "lo": -1.28,
+              "hi": -0.61
+            },
+            {
+              "x": 0.97,
+              "y": -3.09,
+              "lo": -3.48,
+              "hi": -2.72
+            },
+            {
+              "x": 0.0,
+              "y": -3.63,
+              "lo": -3.95,
+              "hi": -3.32
+            }
+          ]
+        },
+        {
+          "name": "Budget 450",
+          "points": [
+            {
+              "x": 19.3,
+              "y": 11.23,
+              "lo": 9.11,
+              "hi": 13.43
+            },
+            {
+              "x": 3.99,
+              "y": 1.1,
+              "lo": 0.78,
+              "hi": 1.42
+            },
+            {
+              "x": 1.51,
+              "y": -0.76,
+              "lo": -1.07,
+              "hi": -0.45
+            },
+            {
+              "x": 0.44,
+              "y": -1.47,
+              "lo": -1.7,
+              "hi": -1.26
+            },
+            {
+              "x": 0.0,
+              "y": -1.37,
+              "lo": -1.59,
+              "hi": -1.18
+            }
+          ]
+        }
+      ],
+      "source": "Our pilot",
+      "note": "Series of 16 tasks. From right to left: weakest quarter to tuned start. Above zero, the outer loop pays. 95% bootstrap intervals over 60 repeats."
+    },
+    {
+      "title": "Budget 150: from the weakest quarter the mean edge goes from -1.0 points after 1 task to +17.5 after 16",
+      "kind": "line",
+      "x_label": "Tasks in the series so far",
+      "y_label": "Mean edge over one long run (points)",
+      "unit": "points",
+      "series": [
+        {
+          "name": "Weakest quarter",
+          "points": [
+            {
+              "x": 1,
+              "y": -1.02,
+              "lo": -3.18,
+              "hi": 1.33
+            },
+            {
+              "x": 2,
+              "y": 0.59,
+              "lo": -1.53,
+              "hi": 2.83
+            },
+            {
+              "x": 3,
+              "y": 2.42,
+              "lo": 0.17,
+              "hi": 4.8
+            },
+            {
+              "x": 4,
+              "y": 4.53,
+              "lo": 2.15,
+              "hi": 7.02
+            },
+            {
+              "x": 5,
+              "y": 6.13,
+              "lo": 3.65,
+              "hi": 8.7
+            },
+            {
+              "x": 6,
+              "y": 8.24,
+              "lo": 5.75,
+              "hi": 10.82
+            },
+            {
+              "x": 7,
+              "y": 9.7,
+              "lo": 7.2,
+              "hi": 12.31
+            },
+            {
+              "x": 8,
+              "y": 11.0,
+              "lo": 8.5,
+              "hi": 13.57
+            },
+            {
+              "x": 9,
+              "y": 12.21,
+              "lo": 9.72,
+              "hi": 14.74
+            },
+            {
+              "x": 10,
+              "y": 13.24,
+              "lo": 10.87,
+              "hi": 15.63
+            },
+            {
+              "x": 11,
+              "y": 14.03,
+              "lo": 11.76,
+              "hi": 16.29
+            },
+            {
+              "x": 12,
+              "y": 14.78,
+              "lo": 12.58,
+              "hi": 16.95
+            },
+            {
+              "x": 13,
+              "y": 15.46,
+              "lo": 13.35,
+              "hi": 17.57
+            },
+            {
+              "x": 14,
+              "y": 16.05,
+              "lo": 14.01,
+              "hi": 18.08
+            },
+            {
+              "x": 15,
+              "y": 16.77,
+              "lo": 14.81,
+              "hi": 18.73
+            },
+            {
+              "x": 16,
+              "y": 17.54,
+              "lo": 15.62,
+              "hi": 19.48
+            }
+          ]
+        },
+        {
+          "name": "Second-weakest quarter",
+          "points": [
+            {
+              "x": 1,
+              "y": -4.71,
+              "lo": -6.86,
+              "hi": -2.75
+            },
+            {
+              "x": 2,
+              "y": -3.31,
+              "lo": -4.94,
+              "hi": -1.8
+            },
+            {
+              "x": 3,
+              "y": -1.92,
+              "lo": -3.47,
+              "hi": -0.45
+            },
+            {
+              "x": 4,
+              "y": -1.43,
+              "lo": -2.72,
+              "hi": -0.19
+            },
+            {
+              "x": 5,
+              "y": -1.25,
+              "lo": -2.45,
+              "hi": -0.11
+            },
+            {
+              "x": 6,
+              "y": -0.88,
+              "lo": -1.99,
+              "hi": 0.18
+            },
+            {
+              "x": 7,
+              "y": -0.73,
+              "lo": -1.76,
+              "hi": 0.25
+            },
+            {
+              "x": 8,
+              "y": -0.36,
+              "lo": -1.3,
+              "hi": 0.55
+            },
+            {
+              "x": 9,
+              "y": -0.18,
+              "lo": -1.05,
+              "hi": 0.65
+            },
+            {
+              "x": 10,
+              "y": 0.12,
+              "lo": -0.69,
+              "hi": 0.92
+            },
+            {
+              "x": 11,
+              "y": 0.31,
+              "lo": -0.47,
+              "hi": 1.06
+            },
+            {
+              "x": 12,
+              "y": 0.49,
+              "lo": -0.26,
+              "hi": 1.22
+            },
+            {
+              "x": 13,
+              "y": 0.65,
+              "lo": -0.09,
+              "hi": 1.37
+            },
+            {
+              "x": 14,
+              "y": 0.79,
+              "lo": 0.08,
+              "hi": 1.48
+            },
+            {
+              "x": 15,
+              "y": 0.87,
+              "lo": 0.2,
+              "hi": 1.53
+            },
+            {
+              "x": 16,
+              "y": 0.88,
+              "lo": 0.22,
+              "hi": 1.53
+            }
+          ]
+        },
+        {
+          "name": "Second-strongest quarter",
+          "points": [
+            {
+              "x": 1,
+              "y": -1.56,
+              "lo": -2.66,
+              "hi": -0.55
+            },
+            {
+              "x": 2,
+              "y": -1.15,
+              "lo": -1.95,
+              "hi": -0.4
+            },
+            {
+              "x": 3,
+              "y": -1.39,
+              "lo": -2.06,
+              "hi": -0.75
+            },
+            {
+              "x": 4,
+              "y": -1.3,
+              "lo": -1.98,
+              "hi": -0.68
+            },
+            {
+              "x": 5,
+              "y": -1.29,
+              "lo": -1.9,
+              "hi": -0.73
+            },
+            {
+              "x": 6,
+              "y": -1.25,
+              "lo": -1.77,
+              "hi": -0.74
+            },
+            {
+              "x": 7,
+              "y": -1.17,
+              "lo": -1.66,
+              "hi": -0.7
+            },
+            {
+              "x": 8,
+              "y": -1.06,
+              "lo": -1.53,
+              "hi": -0.61
+            },
+            {
+              "x": 9,
+              "y": -1.11,
+              "lo": -1.55,
+              "hi": -0.68
+            },
+            {
+              "x": 10,
+              "y": -1.09,
+              "lo": -1.52,
+              "hi": -0.67
+            },
+            {
+              "x": 11,
+              "y": -1.08,
+              "lo": -1.49,
+              "hi": -0.67
+            },
+            {
+              "x": 12,
+              "y": -0.97,
+              "lo": -1.35,
+              "hi": -0.6
+            },
+            {
+              "x": 13,
+              "y": -0.94,
+              "lo": -1.3,
+              "hi": -0.58
+            },
+            {
+              "x": 14,
+              "y": -0.95,
+              "lo": -1.28,
+              "hi": -0.62
+            },
+            {
+              "x": 15,
+              "y": -0.98,
+              "lo": -1.31,
+              "hi": -0.65
+            },
+            {
+              "x": 16,
+              "y": -0.95,
+              "lo": -1.28,
+              "hi": -0.61
+            }
+          ]
+        },
+        {
+          "name": "Strongest quarter",
+          "points": [
+            {
+              "x": 1,
+              "y": -3.14,
+              "lo": -4.26,
+              "hi": -2.1
+            },
+            {
+              "x": 2,
+              "y": -3.06,
+              "lo": -3.94,
+              "hi": -2.21
+            },
+            {
+              "x": 3,
+              "y": -3.11,
+              "lo": -3.73,
+              "hi": -2.5
+            },
+            {
+              "x": 4,
+              "y": -3.07,
+              "lo": -3.64,
+              "hi": -2.51
+            },
+            {
+              "x": 5,
+              "y": -3.1,
+              "lo": -3.64,
+              "hi": -2.57
+            },
+            {
+              "x": 6,
+              "y": -3.02,
+              "lo": -3.51,
+              "hi": -2.54
+            },
+            {
+              "x": 7,
+              "y": -3.1,
+              "lo": -3.55,
+              "hi": -2.68
+            },
+            {
+              "x": 8,
+              "y": -2.98,
+              "lo": -3.42,
+              "hi": -2.56
+            },
+            {
+              "x": 9,
+              "y": -3.1,
+              "lo": -3.54,
+              "hi": -2.69
+            },
+            {
+              "x": 10,
+              "y": -3.17,
+              "lo": -3.62,
+              "hi": -2.74
+            },
+            {
+              "x": 11,
+              "y": -3.12,
+              "lo": -3.58,
+              "hi": -2.69
+            },
+            {
+              "x": 12,
+              "y": -3.13,
+              "lo": -3.57,
+              "hi": -2.72
+            },
+            {
+              "x": 13,
+              "y": -3.17,
+              "lo": -3.59,
+              "hi": -2.77
+            },
+            {
+              "x": 14,
+              "y": -3.17,
+              "lo": -3.58,
+              "hi": -2.78
+            },
+            {
+              "x": 15,
+              "y": -3.11,
+              "lo": -3.52,
+              "hi": -2.72
+            },
+            {
+              "x": 16,
+              "y": -3.09,
+              "lo": -3.48,
+              "hi": -2.72
+            }
+          ]
+        }
+      ],
+      "source": "Our pilot",
+      "note": "Break-even length in tasks, weakest quarter to tuned start. Budget 50: 2, 4, never, never, never. Budget 150: 2, 10, never, never, never. Budget 450: 4, 6, never, never, never."
+    },
+    {
+      "title": "Averaged over budgets, nested loops trail the self-adjusting loop in 5 of 5 starting groups",
+      "kind": "dot",
+      "x_label": "Starting improver",
+      "y_label": "Nested minus rival (points)",
+      "unit": "points",
+      "series": [
+        {
+          "name": "Versus one long run",
+          "points": [
+            {
+              "x": "Weakest quarter",
+              "y": 14.71,
+              "lo": 13.53,
+              "hi": 15.89
+            },
+            {
+              "x": "Second-weakest quarter",
+              "y": 2.43,
+              "lo": 1.82,
+              "hi": 3.05
+            },
+            {
+              "x": "Second-strongest quarter",
+              "y": -1.25,
+              "lo": -1.55,
+              "hi": -0.94
+            },
+            {
+              "x": "Strongest quarter",
+              "y": -3.45,
+              "lo": -3.77,
+              "hi": -3.15
+            },
+            {
+              "x": "Tuned (best of 36)",
+              "y": -3.74,
+              "lo": -4.08,
+              "hi": -3.44
+            }
+          ]
+        },
+        {
+          "name": "Versus two frozen tries",
+          "points": [
+            {
+              "x": "Weakest quarter",
+              "y": 19.78,
+              "lo": 18.68,
+              "hi": 20.85
+            },
+            {
+              "x": "Second-weakest quarter",
+              "y": 7.21,
+              "lo": 6.44,
+              "hi": 8.01
+            },
+            {
+              "x": "Second-strongest quarter",
+              "y": 0.3,
+              "lo": 0.03,
+              "hi": 0.56
+            },
+            {
+              "x": "Strongest quarter",
+              "y": -0.7,
+              "lo": -1.08,
+              "hi": -0.33
+            },
+            {
+              "x": "Tuned (best of 36)",
+              "y": -1.31,
+              "lo": -1.64,
+              "hi": -1.02
+            }
+          ]
+        },
+        {
+          "name": "Versus the self-adjusting loop",
+          "points": [
+            {
+              "x": "Weakest quarter",
+              "y": -8.44,
+              "lo": -9.57,
+              "hi": -7.33
+            },
+            {
+              "x": "Second-weakest quarter",
+              "y": -2.94,
+              "lo": -3.47,
+              "hi": -2.44
+            },
+            {
+              "x": "Second-strongest quarter",
+              "y": -1.56,
+              "lo": -1.8,
+              "hi": -1.32
+            },
+            {
+              "x": "Strongest quarter",
+              "y": -2.52,
+              "lo": -2.84,
+              "hi": -2.21
+            },
+            {
+              "x": "Tuned (best of 36)",
+              "y": -2.48,
+              "lo": -2.8,
+              "hi": -2.18
+            }
+          ]
+        }
+      ],
+      "source": "Our pilot",
+      "note": "By single cell, nested was ahead of the self-adjusting loop in 0 of 15, behind in 12 and undecided in 3 (budget 450). Accuracy across starts at budget 150: one long run 61-92%, nested 79-88%, self-adjusting 89-91%. Edit size alone explains 80% of the spread in practice grades."
+    },
+    {
+      "title": "Sign of the edge called right: planned probe 70%, always the more common sign 60%, the start's own score 81%",
+      "kind": "bar",
+      "x_label": "Budget per task",
+      "y_label": "Series with the sign of the edge called right",
+      "unit": "%",
+      "series": [
+        {
+          "name": "Planned probe",
+          "points": [
+            {
+              "x": "Budget 50",
+              "y": 70.0,
+              "lo": 65.67,
+              "hi": 74.33
+            },
+            {
+              "x": "Budget 150",
+              "y": 68.67,
+              "lo": 64.33,
+              "hi": 73.33
+            },
+            {
+              "x": "Budget 450",
+              "y": 72.67,
+              "lo": 68.0,
+              "hi": 77.33
+            }
+          ]
+        },
+        {
+          "name": "Always the more common sign",
+          "points": [
+            {
+              "x": "Budget 50",
+              "y": 59.67,
+              "lo": 57.0,
+              "hi": 62.33
+            },
+            {
+              "x": "Budget 150",
+              "y": 62.33,
+              "lo": 59.33,
+              "hi": 65.33
+            },
+            {
+              "x": "Budget 450",
+              "y": 59.33,
+              "lo": 56.0,
+              "hi": 63.0
+            }
+          ]
+        },
+        {
+          "name": "Start's own score only (added later)",
+          "points": [
+            {
+              "x": "Budget 50",
+              "y": 87.0,
+              "lo": 83.67,
+              "hi": 90.33
+            },
+            {
+              "x": "Budget 150",
+              "y": 81.0,
+              "lo": 77.33,
+              "hi": 84.67
+            },
+            {
+              "x": "Budget 450",
+              "y": 74.33,
+              "lo": 70.0,
+              "hi": 78.67
+            }
+          ]
+        }
+      ],
+      "source": "Our pilot",
+      "note": "Each guess comes from a model fitted on other repeats. 95% bootstrap intervals over repeats."
+    }
+  ],
+  "seed": 2,
+  "runtime_s": 10.6,
+  "repeats": {
+    "supports": 3
+  }
+}

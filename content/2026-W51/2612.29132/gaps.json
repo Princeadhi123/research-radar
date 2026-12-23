@@ -1,0 +1,171 @@
+[
+ {
+  "title": "When does an outer loop pay for itself? A break-even test at equal budget",
+  "question": "For a fixed total budget, how weak must the starting improvement procedure be, and how long the series of tasks, before an outer loop beats spending everything on the inner loop? Can a cheap probe predict this in advance?",
+  "why_open": "The paper compares a two-loop method that runs four candidates per task with a baseline that makes one attempt, so it cannot say whether the outer loop earned its cost. In our small rebuild with equal budgets, the answer depended on the starting point. Nested loops gained 2.0 points over one long run from a random starting improver, but lost 1.2 points from a tuned one. They trailed on the first task and pulled clearly ahead only from the third. From the random start, a single loop that adjusted itself beat both. If the same pattern holds for language-model agents, reported gains from nesting may mostly measure how poor the starting procedure was. The closest study works out when rewriting the rule that picks what to test pays for itself. We found none that does this for the improvement procedure.",
+  "evidence": [
+   {
+    "arxiv_id": "2612.29132",
+    "says": "Section 5.1: the baseline is a single-path solver with no same-task candidate search. The two-loop method produces four candidates per task (Finding 3). No arm gives the baseline the same number of attempts."
+   },
+   {
+    "arxiv_id": "2612.29132",
+    "says": "Table 5: the gain is already +12.60 points on the first task of a series, when the library is empty, against +15.23 points on tasks 2 to 8."
+   },
+   {
+    "arxiv_id": "2612.29132",
+    "says": "Section 3.1 says a candidate improver can be assessed from a fixed start under a fixed budget, but the case study does not score successive states of the library that way."
+   }
+  ],
+  "hypotheses": [
+   "At equal token cost, the outer loop's edge shrinks as the starting procedure gets better, and turns negative for a well-tuned one.",
+   "The edge grows with series length, and the break-even length is longer when the starting procedure is stronger.",
+   "A short probe (a few alternative procedures on a few practice tasks) predicts the sign of the edge better than chance."
+  ],
+  "design": [
+   {
+    "title": "Pilot on one CPU",
+    "detail": "Extend our script: vary starting improver quality, series length and budget per task on small real classification tasks. Fit the break-even surface. Runs in minutes with bundled data."
+   },
+   {
+    "title": "Fix the arms",
+    "detail": "One long inner loop, independent retries, a self-adjusting single loop, and nested loops. Every arm gets the same token budget, including the cost of testing outer candidates."
+   },
+   {
+    "title": "Vary the starting procedure",
+    "detail": "For agents, use three improver prompts: minimal, the published default, and one tuned on separate tasks. Grade each on practice tasks that are not used again."
+   },
+   {
+    "title": "Run on agent tasks",
+    "detail": "Use a sample of CyberGym same-project series with an open model and at least three runs per arm. This step needs model access and sandboxes, not just a CPU."
+   },
+   {
+    "title": "Test the probe",
+    "detail": "Register the prediction rule in advance. Check on new series whether the probe picks the better arm, and how much budget it saves."
+   }
+  ],
+  "contribution": "A measured break-even map for nested self-improvement, a fair set of single-loop controls, and a simple rule for deciding whether to add an outer loop. It would be useful even if nesting loses, because it tells teams when to stop at one loop.",
+  "closest_work": [
+   {
+    "title": "When Does Evaluation-Policy Self-Rewriting Pay Off? Scheduling Dominance, Structural-Prior Erosion, and Guarded Code Adaptation",
+    "url": "https://arxiv.org/abs/2612.13251",
+    "difference": "The closest. A model rewrites the rule that picks what to test next. The paper derives after how many rounds that pays: the more room the fixed rule leaves, the sooner. Here the improver itself is edited, the cost comes back with every task, and starting improvers of known quality are compared directly."
+   },
+   {
+    "title": "When Should Agents Build Reusable Tools?",
+    "url": "https://arxiv.org/abs/2612.17463",
+    "difference": "Asks when building a reusable tool is worth its price if a task may or may not come back. The purchase is a tool for one kind of task, not a better way of improving."
+   },
+   {
+    "title": "Auditing the Product, Not the Recursion: The Evaluation Evidence Behind Recursive Self-Improvement Claims",
+    "url": "https://arxiv.org/abs/2610.27610",
+    "difference": "Reviews 114 studies and codes what evidence they report about the improvement process. It surveys designs; it does not run an equal-budget experiment or estimate a break-even point."
+   },
+   {
+    "title": "Do AI Agent Teams Earn Their Keep? What Recursive Collective Intelligence Can Take Over from Human Oversight",
+    "url": "https://arxiv.org/abs/2612.09314",
+    "difference": "Applies an equal-budget test to teams of agents in recorded software work. The comparison is team against solo, not outer loop against single loop, and it is not a controlled experiment on starting quality."
+   },
+   {
+    "title": "Auditing and Decomposing Feedback-Driven Evolution in LLM Test Generation under the Oracle Problem",
+    "url": "https://arxiv.org/abs/2608.19626",
+    "difference": "Finds equal-budget independent resampling can beat an evolution loop for test generation. It studies one loop and one use, not when an outer loop repays its cost."
+   },
+   {
+    "title": "Better at Tasks, Better at Self-Improvement? Controlling Collateral Regressions in Recursive Self-Improvement via Error Books",
+    "url": "https://arxiv.org/abs/2612.16674",
+    "difference": "Shows that an evolved improver beats the original from the same start, though both leave the agent worse, and then repairs those regressions. It caps each improver’s budget, but does not set the cost of evolving it against a single loop."
+   }
+  ],
+  "risks": [
+   "Results from small classifiers may not carry over to language-model agents, where edits are text rather than numbers.",
+   "Token cost is a fair unit only if caching and tool time are counted the same way in every arm.",
+   "Ranking starting procedures is noisy, so the probe may need more practice tasks than it saves."
+  ],
+  "venues": [
+   "TMLR",
+   "ICLR",
+   "AutoML Conference"
+  ],
+  "novelty": 2,
+  "feasibility": 4,
+  "impact": 4
+ },
+ {
+  "title": "Are stored lessons doing the work? A placebo-library test for two-loop agents",
+  "question": "When a two-loop agent does better on later tasks, how much of the gain comes from the content of its stored lessons, rather than from extra attempts, longer prompts or easier-to-improve tasks?",
+  "why_open": "The paper reads a larger gain on later tasks as transfer between tasks. But early and late tasks are different tasks with different baselines, and no arm removes or scrambles the library. Using the published win and loss counts, we estimate the 2.6-point gap between first and later tasks has a 95% interval of roughly −3 to +9 points, so it could be zero. On the legal benchmark the solver was never recorded reading a stored lesson. One earlier system for making teaching animations used a shuffled-memory control, so the idea is workable, but we found no such test for a two-loop method, where lessons can act through the improver, the solver or both.",
+  "evidence": [
+   {
+    "arxiv_id": "2612.29132",
+    "says": "Table 5: gains of +12.60 points at position 1 (262 tasks) and +15.23 at positions 2 to 8 (1,175 tasks). Baselines differ (29.77% and 27.23%) and no interval is given for the gap."
+   },
+   {
+    "arxiv_id": "2612.29132",
+    "says": "Finding 2: on the legal benchmark the improver wrote new harnesses on 297 of 300 proposals, but the solver made 0 verified reads across 252 runs with a non-empty library."
+   },
+   {
+    "arxiv_id": "2612.29132",
+    "says": "Mixed-project series gain +7.14 points on only 70 tasks, from a higher baseline of 44.29%. The paper treats this as confirming that transfer needs a shared context."
+   }
+  ],
+  "hypotheses": [
+   "On the same tasks, a real library beats a placebo library of equal length by less than the gap the paper reports between early and late tasks.",
+   "The benefit is concentrated in runs where the logs show a lesson was opened.",
+   "Most of any real benefit comes through the improver's proposals rather than through the solver reading lessons."
+  ],
+  "design": [
+   {
+    "title": "Plan the size on one CPU",
+    "detail": "Simulate paired pass/fail outcomes from the published counts (269 gained, 52 lost of 1,507). By our estimate, about 2,400 paired task runs are needed to detect a 2.6-point effect, so repeated runs are required."
+   },
+   {
+    "title": "Build four libraries per task",
+    "detail": "Empty; real (same project, earlier tasks); placebo from an unrelated project, matched in length and format; and shuffled, with lessons from the same project attached to the wrong tasks."
+   },
+   {
+    "title": "Compare within the same task",
+    "detail": "Freeze each library, then run every task under all four with the same budget and matched seeds. This removes the position and baseline differences."
+   },
+   {
+    "title": "Separate the two routes",
+    "detail": "Show the library to the improver only, the solver only, or both. Log each time a lesson is opened and whether its content appears in the submitted harness."
+   },
+   {
+    "title": "Analyse as registered",
+    "detail": "Main outcome: real minus placebo, grouped by project. Secondary: effect by recorded reads and by library size. Running the agents needs model access and sandboxes, not just a CPU."
+   }
+  ],
+  "contribution": "The first clean split, as far as we found, of a two-loop agent's gain into lesson content, extra search and prompt length. It also gives a reusable placebo protocol and a realistic sample size for anyone claiming transfer between tasks.",
+  "closest_work": [
+   {
+    "title": "ManimAgent: Self-Evolving Multimodal Agents for Visual Education",
+    "url": "https://arxiv.org/abs/2606.30296",
+    "difference": "Compares its memory with no-memory, budget-matched retrieval and shuffled-memory baselines, for animation code. This is the nearest control. It tests one memory in one domain, not a two-loop method with separate improver and solver routes."
+   },
+   {
+    "title": "Not All Skills Help: Measuring and Repairing Agent Knowledge",
+    "url": "https://arxiv.org/abs/2606.15390",
+    "difference": "Argues that whether a stored skill helps should be measured rather than judged by a model. From the abstract excerpt we read, the aim is to repair the skill set, not to split a two-loop gain into content and extra search."
+   },
+   {
+    "title": "Auditing and Decomposing Feedback-Driven Evolution in LLM Test Generation under the Oracle Problem",
+    "url": "https://arxiv.org/abs/2608.19626",
+    "difference": "Compares a real feedback loop with a matched placebo for generated software tests. The placebo replaces feedback inside one loop, not lessons carried between tasks."
+   }
+  ],
+  "risks": [
+   "A placebo from another project may still hold useful general advice, which would hide a real effect. The empty library arm helps show this.",
+   "Many runs are needed, so cost may force a smaller set of projects.",
+   "A recorded read does not prove a lesson was used, and lessons can matter without a logged read."
+  ],
+  "venues": [
+   "TMLR",
+   "COLM",
+   "NeurIPS Datasets and Benchmarks"
+  ],
+  "novelty": 3,
+  "feasibility": 3,
+  "impact": 4
+ }
+]

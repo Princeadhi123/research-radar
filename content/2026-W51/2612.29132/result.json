@@ -1,0 +1,397 @@
+{
+  "claim": "Improving the improver in an explicit outer loop, judged by running the inner loop, gives gains beyond a loop whose improvement procedure is fixed. The paper compares with a single-pass baseline; we test it with the total budget held equal.",
+  "built": "Real nested loops on real data. The system is a linear classifier with 65 weights. The inner loop edits the weights and keeps edits that score better on a visible slice. The improver is two settings: edit size and share of weights touched. The outer loop runs the inner loop with the current improver and with an edited one, keeps the better on a sealed slice, and carries it to the next task. Four arms each get 200 scored versions and two sealed looks per task, over 200 streams of 8 tasks: one long run, two frozen tries, nested, and a loop that tunes its own edit size by the one-fifth rule. Accuracy is measured on a third slice no loop sees.",
+  "differences": [
+    "No language model or agent: the improver is two numbers, not a library of written lessons and harness edits.",
+    "Tasks are small yes/no problems from scikit-learn's bundled data, not CyberGym, Harvey LAB or WorkBuddy Bench.",
+    "All arms get the same number of scored versions. In the paper, the improved system runs four candidates per task and the baseline runs one.",
+    "The outer loop here keeps an improver only if it wins on a sealed slice, closer to the paper's P2 policy than to the unconditional rule behind its main result.",
+    "The tuned starting improver came from separate practice runs that are not charged to any arm's budget.",
+    "We tested the nested-loop idea, not the Recurva software: no event log, recovery or cost ledger.",
+    "Streams reuse the same few datasets, so intervals cover task draws, starting points and edits, not new kinds of data."
+  ],
+  "verdict": "partly",
+  "verdict_reason": "From a random starting improver, nested beat one long frozen run by +2.0 points [+1.0, +3.1] and two frozen tries by +5.6 points [+4.2, +7.0]. From a pre-tuned improver the difference to one long run was -1.2 points [-1.3, -1.1]. A single loop that adjusts its own edit size, with no outer loop, did better than nested: nested minus self-adjusting was -3.4 points [-4.4, -2.5]. Against one long run, nested first pulled clearly ahead on task 3 of 8. On mixed, unrelated tasks its edge over one long run was +1.7 points [+0.9, +2.6].",
+  "metrics": [
+    {
+      "name": "Nested minus one long run, random start (A)",
+      "value": 1.98,
+      "unit": "points",
+      "lo": 1.0,
+      "hi": 3.09
+    },
+    {
+      "name": "Nested minus two frozen tries, random start (B)",
+      "value": 5.57,
+      "unit": "points",
+      "lo": 4.23,
+      "hi": 7.05
+    },
+    {
+      "name": "Nested minus one long run, tuned start (T)",
+      "value": -1.17,
+      "unit": "points",
+      "lo": -1.3,
+      "hi": -1.06
+    },
+    {
+      "name": "Nested minus two frozen tries, tuned start",
+      "value": -0.5,
+      "unit": "points",
+      "lo": -0.62,
+      "hi": -0.38
+    },
+    {
+      "name": "Nested minus self-adjusting single loop, random start",
+      "value": -3.37,
+      "unit": "points",
+      "lo": -4.36,
+      "hi": -2.46
+    },
+    {
+      "name": "Nested minus one long run, mixed unrelated tasks, random start",
+      "value": 1.71,
+      "unit": "points",
+      "lo": 0.87,
+      "hi": 2.59
+    },
+    {
+      "name": "Accuracy: nested, random start",
+      "value": 93.63,
+      "unit": "%",
+      "lo": 92.64,
+      "hi": 94.53
+    },
+    {
+      "name": "Accuracy: one long run, random start",
+      "value": 91.65,
+      "unit": "%",
+      "lo": 90.03,
+      "hi": 93.15
+    },
+    {
+      "name": "Accuracy: self-adjusting, random start",
+      "value": 97.0,
+      "unit": "%",
+      "lo": 96.84,
+      "hi": 97.15
+    },
+    {
+      "name": "Accuracy: one long run, tuned start",
+      "value": 98.14,
+      "unit": "%",
+      "lo": 98.05,
+      "hi": 98.24
+    },
+    {
+      "name": "Improver's practice grade, task 8 minus task 1, nested, random start",
+      "value": 7.95,
+      "unit": "points",
+      "lo": 6.1,
+      "hi": 9.93
+    }
+  ],
+  "charts": [
+    {
+      "title": "Nesting beats a frozen loop from a random start, loses to it from a tuned start, and loses to a self-adjusting loop",
+      "kind": "dot",
+      "x_label": "Same budget for every arm",
+      "y_label": "Accuracy on data no loop saw",
+      "unit": "%",
+      "series": [
+        {
+          "name": "Random starting improver",
+          "points": [
+            {
+              "x": "One long run",
+              "y": 91.65,
+              "lo": 90.03,
+              "hi": 93.15
+            },
+            {
+              "x": "Two frozen tries",
+              "y": 88.06,
+              "lo": 86.0,
+              "hi": 89.97
+            },
+            {
+              "x": "Nested loops",
+              "y": 93.63,
+              "lo": 92.64,
+              "hi": 94.53
+            },
+            {
+              "x": "Self-adjusting loop",
+              "y": 97.0,
+              "lo": 96.84,
+              "hi": 97.15
+            }
+          ]
+        },
+        {
+          "name": "Improver tuned beforehand",
+          "points": [
+            {
+              "x": "One long run",
+              "y": 98.14,
+              "lo": 98.05,
+              "hi": 98.24
+            },
+            {
+              "x": "Two frozen tries",
+              "y": 97.47,
+              "lo": 97.35,
+              "hi": 97.59
+            },
+            {
+              "x": "Nested loops",
+              "y": 96.97,
+              "lo": 96.81,
+              "hi": 97.12
+            },
+            {
+              "x": "Self-adjusting loop",
+              "y": 97.42,
+              "lo": 97.29,
+              "hi": 97.55
+            }
+          ]
+        }
+      ],
+      "source": "Our rebuild",
+      "note": "Mean over 200 streams of 8 digit-pair tasks, 95% bootstrap intervals."
+    },
+    {
+      "title": "From a random start, the outer loop's edge goes from -1.6 points on task 1 to +4.2 on task 8",
+      "kind": "line",
+      "x_label": "Position of the task in the stream",
+      "y_label": "Nested minus one long run (points)",
+      "unit": "points",
+      "series": [
+        {
+          "name": "Random start, related tasks",
+          "points": [
+            {
+              "x": 1,
+              "y": -1.65,
+              "lo": -2.51,
+              "hi": -0.77
+            },
+            {
+              "x": 2,
+              "y": -0.67,
+              "lo": -1.58,
+              "hi": 0.3
+            },
+            {
+              "x": 3,
+              "y": 1.4,
+              "lo": 0.03,
+              "hi": 2.87
+            },
+            {
+              "x": 4,
+              "y": 2.17,
+              "lo": 0.94,
+              "hi": 3.56
+            },
+            {
+              "x": 5,
+              "y": 3.0,
+              "lo": 1.64,
+              "hi": 4.47
+            },
+            {
+              "x": 6,
+              "y": 3.23,
+              "lo": 1.66,
+              "hi": 4.94
+            },
+            {
+              "x": 7,
+              "y": 4.19,
+              "lo": 2.52,
+              "hi": 6.0
+            },
+            {
+              "x": 8,
+              "y": 4.16,
+              "lo": 2.54,
+              "hi": 5.92
+            }
+          ]
+        },
+        {
+          "name": "Tuned start, related tasks",
+          "points": [
+            {
+              "x": 1,
+              "y": -1.05,
+              "lo": -1.29,
+              "hi": -0.82
+            },
+            {
+              "x": 2,
+              "y": -1.04,
+              "lo": -1.31,
+              "hi": -0.78
+            },
+            {
+              "x": 3,
+              "y": -0.88,
+              "lo": -1.13,
+              "hi": -0.62
+            },
+            {
+              "x": 4,
+              "y": -1.08,
+              "lo": -1.4,
+              "hi": -0.77
+            },
+            {
+              "x": 5,
+              "y": -1.33,
+              "lo": -1.69,
+              "hi": -1.0
+            },
+            {
+              "x": 6,
+              "y": -1.35,
+              "lo": -1.67,
+              "hi": -1.04
+            },
+            {
+              "x": 7,
+              "y": -1.31,
+              "lo": -1.66,
+              "hi": -0.99
+            },
+            {
+              "x": 8,
+              "y": -1.35,
+              "lo": -1.65,
+              "hi": -1.06
+            }
+          ]
+        },
+        {
+          "name": "Random start, mixed tasks",
+          "points": [
+            {
+              "x": 1,
+              "y": -0.41,
+              "lo": -1.44,
+              "hi": 0.75
+            },
+            {
+              "x": 2,
+              "y": 0.59,
+              "lo": -0.55,
+              "hi": 1.85
+            },
+            {
+              "x": 3,
+              "y": 1.09,
+              "lo": -0.1,
+              "hi": 2.35
+            },
+            {
+              "x": 4,
+              "y": 1.72,
+              "lo": 0.63,
+              "hi": 2.86
+            },
+            {
+              "x": 5,
+              "y": 1.76,
+              "lo": 0.49,
+              "hi": 3.06
+            },
+            {
+              "x": 6,
+              "y": 2.24,
+              "lo": 0.91,
+              "hi": 3.68
+            },
+            {
+              "x": 7,
+              "y": 2.49,
+              "lo": 1.14,
+              "hi": 3.92
+            },
+            {
+              "x": 8,
+              "y": 4.2,
+              "lo": 2.58,
+              "hi": 5.92
+            }
+          ]
+        }
+      ],
+      "source": "Our rebuild",
+      "note": "Above zero means the outer loop helped. 95% bootstrap intervals over streams."
+    },
+    {
+      "title": "Edge over one long run: +7.7 points from the weakest starting improvers, -1.0 from the strongest",
+      "kind": "dot",
+      "x_label": "Quality of the starting improver, graded on separate practice tasks",
+      "y_label": "Nested minus control (points)",
+      "unit": "points",
+      "series": [
+        {
+          "name": "Versus one long run",
+          "points": [
+            {
+              "x": "Weakest third",
+              "y": 7.67,
+              "lo": 5.11,
+              "hi": 10.33
+            },
+            {
+              "x": "Middle third",
+              "y": -0.74,
+              "lo": -1.21,
+              "hi": -0.36
+            },
+            {
+              "x": "Strongest third",
+              "y": -1.04,
+              "lo": -1.32,
+              "hi": -0.77
+            }
+          ]
+        },
+        {
+          "name": "Versus two frozen tries",
+          "points": [
+            {
+              "x": "Weakest third",
+              "y": 16.33,
+              "lo": 13.6,
+              "hi": 19.16
+            },
+            {
+              "x": "Middle third",
+              "y": 0.63,
+              "lo": 0.28,
+              "hi": 1.0
+            },
+            {
+              "x": "Strongest third",
+              "y": -0.33,
+              "lo": -0.6,
+              "hi": -0.08
+            }
+          ]
+        }
+      ],
+      "source": "Our rebuild",
+      "note": "Random-start streams split into three equal groups."
+    }
+  ],
+  "seed": 0,
+  "runtime_s": 43.1,
+  "repeats": {
+    "partly": 4
+  }
+}

@@ -1,0 +1,249 @@
+{
+ "headline": "A test bench for AI that improves its own improver: a big gain on one benchmark, but little proof the improver itself got better",
+ "summary": [
+  "Many AI agents now rewrite their own instructions and tools. A stronger promise is that they also get better at the rewriting itself. The authors argue that a rising score cannot tell you which of the two happened.",
+  "Recurva is software for running such experiments. It stacks loops: an inner loop improves the agent, and an outer loop improves how the inner loop works. It hides a final set of scores from the loop being tested and logs every step.",
+  "As a trial, they ran an existing two-loop method. On a security benchmark, success rose from 28.47% to 42.87%. On a legal-drafting benchmark there was no clear change.",
+  "The security gain is real, but most of it was already there on the first task of each series, before the outer loop had any experience to pass on. So the trial says more about the value of extra attempts than about an improver that improves."
+ ],
+ "problem": "When an AI system edits itself and its score goes up, three things are tangled together: a better system, a better way of improving, and simply more attempts. Teams also tend to tune against scores they can see, so gains may vanish on new tasks. Without a controlled setup, claims that a system is improving its own ability to improve are hard to check.",
+ "steps": [
+  {
+   "title": "Wrap each improvement process as a loop",
+   "detail": "A loop has something it may change, a method for proposing changes, a way to score them, and a spending limit. Every version is saved and cannot be altered afterwards."
+  },
+  {
+   "title": "Split the scores in two",
+   "detail": "The loop sees feedback on one set, called X. Results on a second set, called Y, are sealed from it and used to decide which version to keep."
+  },
+  {
+   "title": "Put one loop inside another",
+   "detail": "The outer loop changes how the inner loop makes improvements. It judges each change by running the inner loop. Rules state what the outer loop may change, see and spend."
+  },
+  {
+   "title": "Try it on an existing two-loop method",
+   "detail": "Harness² keeps the AI model fixed and edits the prompts, skills and scripts around it. For each task the inner loop makes a first attempt, two alternatives and a merged version. The outer loop stores lessons for later tasks."
+  },
+  {
+   "title": "Change one rule and compare",
+   "detail": "On office tasks they compared storing every lesson with storing only lessons that helped on the sealed set, with everything else held the same."
+  }
+ ],
+ "key_numbers": [
+  {
+   "value": "28.47% → 42.87%",
+   "label": "Share of security flaws reproduced on CyberGym, single-pass baseline against the two-loop method (1,507 tasks)",
+   "where": "Table 4"
+  },
+  {
+   "value": "+1.04 points",
+   "label": "Change on the legal benchmark. The interval, −1.08 to +3.98, includes zero",
+   "where": "Table 4"
+  },
+  {
+   "value": "+12.60 vs +15.23",
+   "label": "Point gain on the first task of a series, with no stored lessons, against tasks 2 to 8",
+   "where": "Table 5"
+  },
+  {
+   "value": "0 of 252",
+   "label": "Legal-task runs with stored lessons available in which the solver was recorded reading them",
+   "where": "Section 5.3, Finding 2"
+  },
+  {
+   "value": "0.675 → 0.684",
+   "label": "Office-task test score when lessons must pass a sealed check. The difference is within noise",
+   "where": "Table 6 and Section 5.4"
+  }
+ ],
+ "charts": [
+  {
+   "title": "A clear gain on security tasks, no clear change on legal tasks",
+   "kind": "dot",
+   "x_label": "Benchmark and measure",
+   "y_label": "Two-loop method minus baseline (points)",
+   "unit": "points",
+   "series": [
+    {
+     "name": "Change, with 95% interval",
+     "points": [
+      {
+       "x": "Security: flaws reproduced",
+       "y": 14.4,
+       "lo": 12.21,
+       "hi": 16.59
+      },
+      {
+       "x": "Legal: partial score",
+       "y": 1.04,
+       "lo": -1.08,
+       "hi": 3.98
+      },
+      {
+       "x": "Legal: score where both delivered",
+       "y": -0.71,
+       "lo": -1.65,
+       "hi": 0.16
+      },
+      {
+       "x": "Legal: every criterion passed",
+       "y": -5.0,
+       "lo": -11.0,
+       "hi": 1.0
+      }
+     ]
+    }
+   ],
+   "source": "Table 4 of the paper",
+   "note": "The baseline makes one attempt per task. The two-loop method makes four and submits the merged one."
+  },
+  {
+   "title": "Most of the security gain is there on the first task, before any lesson has been stored",
+   "kind": "bar",
+   "x_label": "Where the task sits in its series",
+   "y_label": "Two-loop method minus baseline (points)",
+   "unit": "points",
+   "series": [
+    {
+     "name": "Gain on CyberGym",
+     "points": [
+      {
+       "x": "First task, same project",
+       "y": 12.6
+      },
+      {
+       "x": "Tasks 2 to 8, same project",
+       "y": 15.23
+      },
+      {
+       "x": "Mixed projects",
+       "y": 7.14
+      }
+     ]
+    }
+   ],
+   "source": "Table 5 of the paper",
+   "note": "262, 1,175 and 70 tasks. The paper gives no intervals for these rows, and the groups start from different baselines."
+  },
+  {
+   "title": "Checking lessons before storing them barely moves the test score",
+   "kind": "bar",
+   "x_label": "Office task group",
+   "y_label": "Mean test score (0 to 1)",
+   "unit": "",
+   "series": [
+    {
+     "name": "No improvement loop",
+     "points": [
+      {
+       "x": "Automation",
+       "y": 0.701
+      },
+      {
+       "x": "Documents",
+       "y": 0.637
+      },
+      {
+       "x": "Data files",
+       "y": 0.613
+      },
+      {
+       "x": "All tasks",
+       "y": 0.639
+      }
+     ]
+    },
+    {
+     "name": "Store every lesson (P1)",
+     "points": [
+      {
+       "x": "Automation",
+       "y": 0.636
+      },
+      {
+       "x": "Documents",
+       "y": 0.683
+      },
+      {
+       "x": "Data files",
+       "y": 0.686
+      },
+      {
+       "x": "All tasks",
+       "y": 0.675
+      }
+     ]
+    },
+    {
+     "name": "Store only checked lessons (P2)",
+     "points": [
+      {
+       "x": "Automation",
+       "y": 0.685
+      },
+      {
+       "x": "Documents",
+       "y": 0.68
+      },
+      {
+       "x": "Data files",
+       "y": 0.687
+      },
+      {
+       "x": "All tasks",
+       "y": 0.684
+      }
+     ]
+    }
+   ],
+   "source": "Table 6 of the paper",
+   "note": "20 test tasks in total, one run per setup. The interval for P2 minus P1 is −0.042 to +0.061."
+  }
+ ],
+ "strengths": [
+  "It asks the right question: did the system get better, or did its way of improving get better?",
+  "Sealing the final scores from the loop being tested guards against tuning to the test.",
+  "The authors report weak and null results openly, including stored lessons that were never read.",
+  "The logs let them trace a failure to its cause: the bar for keeping a lesson sat inside the measurement noise.",
+  "The main security result covers all 1,507 tasks, with paired comparisons and intervals."
+ ],
+ "limits": [
+  "There is no comparison at equal effort. The baseline makes one attempt per task, while the two-loop method runs four candidates. The paper says budgets are identical but reports no token or cost totals.",
+  "There is no inner-loop-only version on the main benchmarks, so the outer loop's share is unknown. Gains of 12.60 and 15.23 points come from different tasks with different baselines, and no interval is given for the gap.",
+  "In the main trial the outer loop stores lessons without scoring them; its held-out entry in Table 2 is blank. That falls short of the paper's own idea of an outer loop that tests improvements to the improver.",
+  "The claim that a method needs both clear feedback and room to improve rests on two benchmarks that differ in both at once. They also differ in which model proposes the edits (Table 3).",
+  "The one test that changes the outer loop is small: 20 test tasks and one run per setup.",
+  "Some details do not line up. The text gives 31 wins, 27 ties and 42 losses for 97 legal tasks, which adds up to 100. Table 2 points to Table 3 for step limits that are not listed there."
+ ],
+ "who_should_care": "Teams building agents that edit their own prompts or tools, and anyone asked to judge claims about self-improving AI. The useful lesson is practical: compare at equal cost, keep a sealed test set, and check that stored lessons are actually read.",
+ "glossary": [
+  {
+   "term": "Recursive self-improvement",
+   "meaning": "A system that improves not only at its tasks but also at the process it uses to improve itself."
+  },
+  {
+   "term": "Harness",
+   "meaning": "Everything around an AI model that makes it an agent: instructions, tools, skills and helper scripts."
+  },
+  {
+   "term": "Inner and outer loop",
+   "meaning": "The inner loop improves the system. The outer loop improves how the inner loop does that."
+  },
+  {
+   "term": "Sealed (held-out) evaluation",
+   "meaning": "Scores on tasks the improving process never gets to see, used to check that gains carry over."
+  },
+  {
+   "term": "CyberGym",
+   "meaning": "A benchmark where an agent must write an input that triggers a known software flaw."
+  },
+  {
+   "term": "Harvey LAB",
+   "meaning": "A benchmark of legal drafting and analysis tasks, graded by an AI judge against a checklist."
+  },
+  {
+   "term": "95% interval",
+   "meaning": "A range of plausible values for a result. If it includes zero, the change may be chance."
+  }
+ ]
+}

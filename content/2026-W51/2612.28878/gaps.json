@@ -1,0 +1,171 @@
+[
+ {
+  "title": "How many questions, not just teachers, does it take to rank AI explainers of pupils' mistakes?",
+  "question": "When teachers rate AI explanations of pupils' mistakes, how much of the ranking comes from which questions were picked? And for a fixed number of judgments, what mix of questions and teachers gives a ranking that another study would repeat?",
+  "why_open": "The paper has 30 teachers but only 29 questions, with one explanation per model for each. Its main test allows for differences between teachers, not between questions. A second model lets questions differ in difficulty, but not in which AI model they favour. Our recount of its Table 7 suggests this matters. Llama's lead over Phi holds across questions, but its lead over Qwen cannot be confirmed (p at least 0.30), and Llama comes clearly first in only 82 to 89% of redrawn question sets. For machine translation, a 2024 study found that a rating budget is better spent on more texts than on more ratings of each text. Whether that holds for teachers who rate explanations of maths mistakes is open. There, opinions may differ more from rater to rater.",
+  "evidence": [
+   {
+    "arxiv_id": "2612.28878",
+    "says": "Table 2: the main test adds up accepted explanations over all 29 questions and lets only teachers vary, so the questions are treated as fixed."
+   },
+   {
+    "arxiv_id": "2612.28878",
+    "says": "Table 8: Llama is first in arithmetic, algebra and geometry but last in statistics (56.7%), where the score rests on only 90 ratings."
+   },
+   {
+    "arxiv_id": "2611.37347",
+    "says": "Abstract: when AI models rate language learners' requests, the largest source of error is that different raters favour different responses. Repeating the same set-up helps least."
+   }
+  ],
+  "hypotheses": [
+   "The ranking depends more on which questions are used than on which teachers judge them.",
+   "With 870 judgments per model in both cases, 145 questions with 6 teachers each give a more repeatable ranking than 29 questions with 30 teachers each.",
+   "Asking each model for a second explanation per question helps less than adding questions."
+  ],
+  "design": [
+   {
+    "title": "Pilot by simulation (one CPU, under a minute)",
+    "detail": "Simulate teachers rating three models, matched to the paper's acceptance rates (69, 55 and 25%). Vary how strongly questions favour one model. Count how often each mix of questions and teachers puts the models in the right order."
+   },
+   {
+    "title": "Re-analyse the paper's ratings",
+    "detail": "Ask the authors for the 3,480 judgments, which they offer on request. Fit a model in which teachers, questions and the pairing of model and question all vary. Report the size of each part with an interval."
+   },
+   {
+    "title": "Collect a wider set",
+    "detail": "Take 145 public EEDI questions, balanced by topic, and the same three models. Each of 30 teachers judges 29 of them, so every explanation gets 6 judgments and nobody works longer than in the paper. For 40 questions, collect a second explanation per model. This step needs a GPU and paid teachers."
+   },
+   {
+    "title": "Test how well the ranking repeats",
+    "detail": "Split the questions into random halves and count how often both halves give the same order. Do the same with the teachers split in half. The split that disagrees more shows where the uncertainty comes from."
+   },
+   {
+    "title": "Publish a planning table",
+    "detail": "Give the number of questions and teachers needed to separate two models that differ by 5, 10 or 20 points, together with the code and the ratings."
+   }
+  ],
+  "contribution": "A breakdown of what drives teacher ratings of AI diagnoses, and a table that tells the next study how many questions and teachers it needs. It would also settle whether Llama really beats Qwen in this task or was lucky with the 29 questions.",
+  "closest_work": [
+   {
+    "title": "Finding Replicable Human Evaluations via Stable Ranking Probability",
+    "url": "https://arxiv.org/abs/2404.01474",
+    "difference": "The closest. It asks which mix of texts, raters and ratings gives a ranking of translation systems that a second study would repeat, and finds that more texts beat more ratings per text. Its raters are professional translators who mark errors. Ours would be teachers judging explanations."
+   },
+   {
+    "title": "How many prompts, models, and runs? A generalizability theory tutorial for large language model ratings of L2 pragmatic appropriateness",
+    "url": "https://arxiv.org/abs/2611.37347",
+    "difference": "Uses the same statistical idea, but the raters are AI models that score language learners' requests. It does not cover teachers judging explanations of maths mistakes. We read the abstract only."
+   },
+   {
+    "title": "Using Large Language Models to Assess Teachers' Pedagogical Content Knowledge",
+    "url": "https://arxiv.org/abs/2505.19266",
+    "difference": "Splits rating differences into scenario and rater effects, but the things rated are teachers' own answers. It does not rank AI models that write explanations. We read the abstract only."
+   },
+   {
+    "title": "Exploring LLM Autoscoring Reliability in Large-Scale Writing Assessments Using Generalizability Theory",
+    "url": "https://arxiv.org/abs/2507.19980",
+    "difference": "Asks how reliable human and AI scorers are on Chinese exam essays. It does not ask how many items are needed to rank AI explainers. We read the abstract only."
+   }
+  ],
+  "risks": [
+   "The choice of questions may matter less than we expect. A related study of rated classroom tasks (arXiv 2505.19266) found little difference between scenarios.",
+   "The authors may not share the raw ratings. Then the new data has to carry the whole analysis.",
+   "Teacher time is the main cost. The paper's form took about 52 minutes per teacher.",
+   "Models change quickly, so the ranking itself will date. The advice on questions and teachers should last longer."
+  ],
+  "venues": [
+   "AIED",
+   "LAK",
+   "Educational Data Mining (EDM)",
+   "BEA workshop at ACL"
+  ],
+  "novelty": 2,
+  "feasibility": 4,
+  "impact": 3
+ },
+ {
+  "title": "Can replaying a diagnosis catch AI explanations that do not fit the pupil's answer?",
+  "question": "If the misconception an AI model names is applied step by step to the same problem, does it give the pupil's actual wrong answer? And does this automatic check predict which explanations teachers accept?",
+  "why_open": "The paper needs teachers to judge every explanation and tests no automatic check. Yet its largest group of failures is explanations that misread the pupil's answer. In one example, Phi explains the wrong answer 0.432 as if it were 432. Applying that explanation to the problem would show at once that it does not fit. A recent method, MISTAKE, uses a similar loop to make training data, and found that throwing out every example that failed it worked slightly worse than giving those examples less weight. It did not compare the loop with teachers' judgments of explanations. So we do not know whether such a check catches the errors teachers care about, or which ones it misses.",
+  "evidence": [
+   {
+    "arxiv_id": "2612.28878",
+    "says": "Table 7: 'incorrect interpretation', meaning the model did not understand the wrong answer, is the largest of six error groups. We count 20 of 46 entries."
+   },
+   {
+    "arxiv_id": "2612.28878",
+    "says": "Table 4, question 14: the pupil answers 0.432 to 43.2 ÷ 10. Phi's explanation is about multiplying by 10, and 6.7% of teachers accept it."
+   },
+   {
+    "arxiv_id": "2510.11502",
+    "says": "Checks whether a misconception and a wrong answer lead to each other, but to build training data. Results are scored against expert labels, not teachers' views of explanations."
+   }
+  ],
+  "hypotheses": [
+   "Teachers accept explanations that fail the replay far less often than those that pass.",
+   "The replay catches misread answers and misidentified elements. It cannot judge vague explanations, because they give nothing to apply.",
+   "Showing only explanations that pass raises teacher acceptance, at the cost of leaving some questions without a diagnosis.",
+   "The replay predicts acceptance better than asking another AI model to grade the explanation."
+  ],
+  "design": [
+   {
+    "title": "Pilot on subtraction (one CPU, under a minute)",
+    "detail": "Reuse the six coded subtraction mistakes from our rebuild, where a replay is exact. Count how often a wrong diagnosis still gives the pupil's answer. A first count shows that 14.6% of wrong answers fit two or more of the six mistakes, so even a perfect replay lets some wrong diagnoses through."
+   },
+   {
+    "title": "Replay free text",
+    "detail": "For public EEDI questions, give a separate AI model the problem and the explanation, but not the pupil's answer. Ask which answer follows. Mark each explanation as pass, fail or cannot be applied. This step needs a GPU or a paid model."
+   },
+   {
+    "title": "Get teacher judgments",
+    "detail": "Ask the authors for their 3,480 ratings, which they offer on request, or have 10 teachers judge 100 questions. Teachers do not see the replay result."
+   },
+   {
+    "title": "Compare with simpler checks",
+    "detail": "Measure how well pass or fail predicts teacher acceptance. Compare with an AI model used as a judge, and with word overlap with the dataset's own explanation. Report results for each of the paper's six error groups."
+   },
+   {
+    "title": "Use it as a filter",
+    "detail": "Let a model write five explanations per question and keep the first that passes. Measure teacher acceptance and the share of questions left with no explanation."
+   }
+  ],
+  "contribution": "A cheap check of AI diagnoses that needs no teacher for each item, with evidence on which errors it catches and which it misses. If it works, it can run inside a classroom tool. If it does not, that shows fitting the pupil's answer is not what teachers look for.",
+  "closest_work": [
+   {
+    "title": "Learning to Make MISTAKEs: Modeling Incorrect Student Thinking And Key Errors",
+    "url": "https://arxiv.org/abs/2510.11502",
+    "difference": "The closest work. It uses the same loop on EEDI questions to create training data and wrong answer options. It does not test whether passing the loop predicts that teachers accept a free-text explanation."
+   },
+   {
+    "title": "Novice Learner and Expert Tutor: Evaluating Math Reasoning Abilities of Large Language Models with Misconceptions",
+    "url": "https://arxiv.org/abs/2310.02439",
+    "difference": "Tests the two directions separately: from misconception to wrong answer, and back. It does not join them into a check on explanations. We read the abstract only."
+   },
+   {
+    "title": "Can LLMs Model Incorrect Student Reasoning? A Case Study on Distractor Generation",
+    "url": "https://arxiv.org/abs/2603.15547",
+    "difference": "Studies how models imitate pupils' errors to write wrong answer options. The aim is good options, not checking a diagnosis. We read the abstract only."
+   },
+   {
+    "title": "MalAlgoQA: Pedagogical Evaluation of Counterfactual Reasoning in Large Language Models and Implications for AI in Education",
+    "url": "https://arxiv.org/abs/2407.00938",
+    "difference": "Asks models to match a wrong answer to the right one of several given explanations. Its abstract does not mention applying an explanation to see what answer it gives, or teacher ratings."
+   }
+  ],
+  "risks": [
+   "The AI model that does the replay can make its own mistakes, so a fail may be the checker's fault. A hand-checked sample is needed to measure this.",
+   "Some misconceptions, such as wrong definitions, do not lead to one exact answer. The check must be allowed to say 'cannot be applied'.",
+   "Different misconceptions can give the same wrong answer, so a pass does not prove that a diagnosis is right.",
+   "Teachers may accept explanations that sound right but fail the replay. That would be a finding, but it would limit the check as a filter."
+  ],
+  "venues": [
+   "AIED",
+   "BEA workshop at ACL",
+   "Educational Data Mining (EDM)",
+   "Learning at Scale"
+  ],
+  "novelty": 3,
+  "feasibility": 3,
+  "impact": 4
+ }
+]

@@ -1,0 +1,170 @@
+[
+ {
+  "title": "How many 'advances' on open problems would a plain search program make with the same budget?",
+  "question": "If ordinary search programs without a language model get the same six hours and eight cores, on how many of the open tasks do they also beat the fixed reference? And does this slack in the reference predict where AI agents succeed?",
+  "why_open": "The benchmark counts a task as improved when an agent beats a reference that was fixed beforehand. References differ in strength. Some are records that many groups have worked on. Others are the authors' own results, or published values that almost every setup beats. The paper reports no baseline without a language model and says that such a comparison is missing. So '30 of 41' may reflect skilled agents, weak references or both. In our miniature the share of runs that 'improve' fell from 61% to 14% when the reference was the best of 30 searches instead of the best of 2, with exactly the same solvers. Earlier work found that simple baselines can match code-evolution systems, and that ordinary solvers match or beat AlphaEvolve on several geometry problems. Neither graded all the references of a benchmark.",
+  "evidence": [
+   {
+    "arxiv_id": "2612.18501",
+    "says": "Appendix D.3 says that human and classical-algorithm baselines with a matched budget would complement the comparison. None are reported."
+   },
+   {
+    "arxiv_id": "2612.18501",
+    "says": "On the cubic-lattice encoding task 17 of 20 setups beat the published reference (Table 2). On the permanental-dominance task every setup gets 100 points (Appendix D.1)."
+   },
+   {
+    "arxiv_id": "2612.18501",
+    "says": "Nine tasks have references marked as internal, mixed or defined by the task instead of taken from the literature (Appendix D.3, Table 1)."
+   }
+  ],
+  "hypotheses": [
+   "A plain search program beats the reference on at least one third of the open construction and optimisation tasks it can be applied to.",
+   "Across tasks, how often plain search beats the reference predicts how often AI agents do (rank correlation above 0.5).",
+   "Leaving out the tasks that plain search also improves lowers the count of improved tasks clearly, while the order of the AI setups hardly changes."
+  ],
+  "design": [
+   {
+    "title": "Pilot on one CPU",
+    "detail": "Use the small tasks with known best values from our rebuild. Vary how strong the reference is and measure how often restarts and basin hopping beat it. Define slack as the chance that a fixed search budget beats the reference. This part runs in about a minute."
+   },
+   {
+    "title": "Choose the tasks",
+    "detail": "From the released packages, take the open construction and optimisation tasks whose answers are lists of numbers or discrete codes. Fix the list before any run."
+   },
+   {
+    "title": "Fix the baselines in advance",
+    "detail": "For each family pick one standard method with default settings, for example basin hopping, simulated annealing or tabu search. Register the choice and allow no tricks for single tasks."
+   },
+   {
+    "title": "Run with the paper's limits",
+    "detail": "Six hours on eight cores, ten seeds per task, scored by the released verifiers. For 20 tasks this is about 9,600 core-hours, so this step needs a small cluster."
+   },
+   {
+    "title": "Compare with the AI setups",
+    "detail": "Relate slack to the published success of the 20 setups on each task. Count improved tasks again without those that plain search also improves. Get intervals by redrawing tasks."
+   }
+  ],
+  "contribution": "A calibrated way to read claims such as 'AI advanced 30 of 41 open problems', a public slack value for each task, and a rule for choosing references in future benchmarks. It would also show where AI agents add something that ordinary search cannot.",
+  "closest_work": [
+   {
+    "title": "Global Optimization for Combinatorial Geometry Problems Revisited in the Era of LLMs",
+    "url": "https://arxiv.org/abs/2601.05943",
+    "difference": "The closest. Two ordinary solvers, used as they come, match and sometimes beat the best known answers on a subset of AlphaEvolve’s geometry problems. It covers problems that can be written as equations for a solver. We would run plain search on every task of a benchmark it can handle and compare that with where agents succeed."
+   },
+   {
+    "title": "Simple Baselines are Competitive with Code Evolution",
+    "url": "https://arxiv.org/abs/2602.16805",
+    "difference": "Compares code-evolution systems with two simple baselines on mathematical bounds, agent scaffolds, optimisation and machine learning contests. Judging by the abstract, it does not measure how hard a benchmark's references are to beat or link that to the success of AI agents."
+   },
+   {
+    "title": "Measuring Progress in Reasoning Toward Mathematical Discovery with Automatic Verification",
+    "url": "https://arxiv.org/abs/2603.15617",
+    "difference": "HorizonMath: 113 mostly unsolved mathematics problems with automatic checks. It compares language models with each other and reports new results. The abstract mentions no comparison with ordinary search programs."
+   }
+  ],
+  "risks": [
+   "The released tasks and verifiers may not run outside the authors' setting. We have not tested them.",
+   "Choosing a method for each family brings in human knowledge, which blurs what 'plain' means. Fixing the choice in advance only limits this.",
+   "Proof tasks have no natural plain-search baseline, so the study covers only part of the 41 open tasks.",
+   "If plain search never beats a reference, slack has too little spread to predict anything."
+  ],
+  "venues": [
+   "NeurIPS Datasets and Benchmarks",
+   "ICLR",
+   "TMLR",
+   "Machine Learning: Science and Technology"
+  ],
+  "novelty": 3,
+  "feasibility": 4,
+  "impact": 4
+ },
+ {
+  "title": "Is early success in long agent runs judgement or luck? A test against searches that cannot learn",
+  "question": "When an AI agent makes most of its progress in the first hour, does that show good judgement, or only that easy tasks fall quickly in any search? And can the first hour tell for which tasks a restart would pay off?",
+  "why_open": "In the paper, 78% of first improvements by leading setups come within the first hour. The authors take this as a hint that finding a productive direction early matters. A process without any judgement can give the same picture: easy tasks fall quickly and hard ones hardly ever do. In our rebuild, blind restarts, which cannot learn, made 70% of their first improvements in the first of six 'hours'. The paper does not test this simpler explanation. Another study found that four short runs do slightly better on average than one long run, but on one task the long run was best, and it gives no way to tell in advance. The data may already allow a first answer: two setups have three runs per task, and changed submissions were saved every ten minutes.",
+  "evidence": [
+   {
+    "arxiv_id": "2612.18501",
+    "says": "Section 4.4: of 150 pairs of setup and task that beat the reference, 78% first did so within one hour and 11% between hours three and six. The paper reads this as a sign that early direction matters."
+   },
+   {
+    "arxiv_id": "2612.18501",
+    "says": "Section 4.3: GPT-6.2 Astra has 89% of its six-hour score after one hour, while Gemini 4 Neon improves from 19.5 to 41.0 points over the same budget."
+   },
+   {
+    "arxiv_id": "2612.18501",
+    "says": "Only GPT-6.1 Sol and Hy4 have three runs per task (Section 4.1). Changed submissions were saved every ten minutes (Appendix C)."
+   }
+  ],
+  "hypotheses": [
+   "A model in which the chance of success per hour depends only on task and setup explains the times of first improvement as well as one in which it also changes over time.",
+   "On tasks where a plain search can be used, blind restarts also make most of their first improvements in the first hour.",
+   "The more the runs of one setup differ after an hour, the more the best of several short runs gains over one long run."
+  ],
+  "design": [
+   {
+    "title": "Pilot on one CPU",
+    "detail": "Simulate success times for a search whose chance per hour stays the same and for one whose chance grows or fades. Use as many runs and tasks as the benchmark has. Check that the test tells the two apart. This runs in about a minute."
+   },
+   {
+    "title": "Build the table of events",
+    "detail": "From the released runs, record when each run first beat the reference, or that it never did. Use the saved submissions and the released verifiers."
+   },
+   {
+    "title": "Test the luck explanation",
+    "detail": "Fit one model in which the chance per hour depends only on task and setup, and one in which it also changes with time. Compare them on runs that were held out."
+   },
+   {
+    "title": "Look for the sign to restart",
+    "detail": "For GPT-6.1 Sol and Hy4, compare the best of three runs cut at two hours with single six-hour runs. Test whether the spread between runs after one hour predicts the difference. Redraw tasks to get intervals."
+   },
+   {
+    "title": "Confirm with new runs",
+    "detail": "On ten tasks, run one agent once for six hours and six times for one hour, with ten repeats of each. That is 1,200 agent-hours. At the $1.84 per task that the paper gives for DeepSeek V4.1 Flash it would cost about $370."
+   }
+  ],
+  "contribution": "A simple baseline without judgement that any claim about early insight should beat, and a rule for when to restart an agent. The table of event times would be useful to others who study long agent runs.",
+  "closest_work": [
+   {
+    "title": "Fork-and-Flush: Escaping Idea Basins in Autoresearch Agents",
+    "url": "https://arxiv.org/abs/2610.07447",
+    "difference": "The closest. On 13 long tasks with equal budgets, four short runs did slightly better on average than one long run, and copying the work into runs with a cleared chat did best. It restarts on a fixed schedule because stalls were hard to detect. It does not test whether early success is more than luck."
+   },
+   {
+    "title": "Test-Time Compute Scales Better with Parallel Agent Teams",
+    "url": "https://arxiv.org/abs/2611.09798",
+    "difference": "Compares many independent agents, one large team and several small teams at the same number of agents. It varies how agents are grouped, not how long each one runs."
+   },
+   {
+    "title": "The Tasteful Agent: Measuring and Improving Taste in Long-Horizon Tasks",
+    "url": "https://arxiv.org/abs/2609.25804",
+    "difference": "Builds questions from forks in agent runs, including parallel attempts at one task, and tests whether a model picks the better direction. It does not ask whether early success is more than luck."
+   },
+   {
+    "title": "SRHarness: A Harness for Agentic Symbolic Regression",
+    "url": "https://arxiv.org/abs/2609.35501",
+    "difference": "A tool for one field, symbolic regression, that decides when to continue, branch, restart or stop a search. We would measure on existing runs across many tasks when restarting pays off."
+   },
+   {
+    "title": "SPROUT: Scaling Agentic Reinforcement Learning for Long-Horizon Software Engineering",
+    "url": "https://arxiv.org/abs/2610.14405",
+    "difference": "Resumes and branches runs from saved states to train coding agents and calls restarts from scratch inefficient for that purpose. We would test restarts when agents are evaluated on open research problems."
+   }
+  ],
+  "risks": [
+   "Cutting a six-hour run at two hours is not the same as telling an agent it has two hours. Agents may pace themselves, so the last step is needed.",
+   "Only two setups have repeated runs, and three repeats per task give wide intervals.",
+   "Some runs of GPT-6.1 Sol were started with a 12-hour budget and cut at six hours (Table 3), which mixes two kinds of pacing.",
+   "We have not looked at the released data. The timing detail may be too coarse."
+  ],
+  "venues": [
+   "ICLR",
+   "NeurIPS",
+   "COLM",
+   "TMLR"
+  ],
+  "novelty": 3,
+  "feasibility": 4,
+  "impact": 3
+ }
+]

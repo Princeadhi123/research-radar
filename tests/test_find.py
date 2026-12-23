@@ -1,0 +1,191 @@
+import datetime as dt
+import re
+
+import pytest
+
+from radar.ranking import is_ai_in_education, score_all
+from radar.sources.feeds import is_stale, merge, parse_arxiv
+from radar.weeks import last_complete_week, parse_week
+
+XML = """<feed xmlns="http://www.w3.org/2005/Atom" xmlns:arxiv="http://arxiv.org/schemas/atom"><entry><id>http://arxiv.org/abs/2612.00001v3</id>
+<title>Tutoring  with
+ AI</title><summary>Code at https://github.com/a/b. Good.</summary><published>2026-12-15T10:00:00Z</published><author><name>Ada B</name></author>
+<category term="cs.CY"/></entry></feed>"""
+
+
+def cand(i, title="T", abstract="", **sig):
+    return {"arxiv_id": i, "title": title, "abstract": abstract, "authors": [], "published": "2026-12-15", "links": {}, "signals": {"upvotes": 0, "stars": 0, **sig}}
+
+
+def test_arxiv_entries_are_cleaned():
+    [p] = parse_arxiv(XML)
+    assert (p["arxiv_id"], p["title"], p["authors"]) == ("2612.00001", "Tutoring with AI", ["Ada B"])
+    assert p["links"]["code"] == "https://github.com/a/b"
+
+
+def test_merge_keeps_one_row_with_the_stronger_signal():
+    [m] = merge([cand("1", upvotes=0)], [cand("1", upvotes=9)])
+    assert m["signals"]["upvotes"] == 9
+
+
+@pytest.mark.parametrize("title,abstract,want", [
+    ("Do AI Learning Modes Improve Learning Outcomes?", "LLM products in classroom studies with students. University students scored lower.", True),
+    ("EduAgent: Teaching Python to Novices", "An AI agent helps learners in programming courses at a university.", True),
+    ("Multi-Teacher On-Policy Distillation", "We distill language models from teacher models to a student model. Students improve.", False),
+    ("PATH-GRPO: Placement-Aware Teacher Hinting for Agents", "A teacher writes hints for a language-model agent. The teacher picks a turn. teacher", False),
+    ("Student Perceptions of a Learning Platform", "University students in a programme liked the platform; students used it in courses.", False),
+])
+def test_education_means_people_learning(title, abstract, want):
+    assert is_ai_in_education(title, abstract) is want
+
+
+def test_ranking_is_stable_and_explained():
+    c = [cand("2", upvotes=5), cand("1", upvotes=50), cand("3", "Robots", "A robot learns from videos.", upvotes=50)]
+    a, b = score_all(c, "general"), score_all(list(reversed(c)), "general")
+    assert [x["arxiv_id"] for x in a] == [x["arxiv_id"] for x in b]
+    assert a[0]["arxiv_id"] == "1" and [x["rank"] for x in a] == [1, 2, 3]
+    assert a[0]["scores"]["buildable"] > next(x for x in a if x["arxiv_id"] == "3")["scores"]["buildable"]
+    assert all(0 <= v <= 1 for x in a for v in x["scores"].values())
+
+
+def test_weeks():
+    assert last_complete_week(dt.date(2026, 12, 23)) == "2026-W51"
+    assert last_complete_week(dt.date(2026, 12, 21)) == "2026-W50"  # Monday: the weekend's papers are not out yet
+    assert last_complete_week(dt.date(2026, 12, 22)) == "2026-W51"
+    assert last_complete_week(dt.date(2027, 1, 5)) == "2026-W53"
+    assert parse_week("2026-W51")[0] == dt.date(2026, 12, 14)
+    assert is_stale("2026-10-01", "2026-W51") and not is_stale("2026-12-07", "2026-W51")
+    for bad in ("2026-51", "2026-W60", "../x", ""):
+        with pytest.raises(ValueError):
+            parse_week(bad)
+
+
+def test_requests_to_arxiv_are_spaced_out(db, monkeypatch):
+    import time
+    from concurrent.futures import ThreadPoolExecutor
+    from radar.sources import fetch
+    monkeypatch.setattr(fetch, "PAUSE", {"export.arxiv.org": 0.1})
+    stamps = []
+    def turn(_):
+        fetch._take_turn("https://export.arxiv.org/api/query")
+        stamps.append(time.monotonic())
+    with ThreadPoolExecutor(5) as ex:
+        list(ex.map(turn, range(5)))
+    stamps.sort()
+    assert all(b - a > 0.07 for a, b in zip(stamps, stamps[1:]))
+
+
+def test_a_wrong_clock_cannot_stop_fetching(db, monkeypatch):
+    import time
+    from radar.db import Turn, session_scope
+    from radar.sources import fetch
+    with session_scope() as s:
+        s.add(Turn(host="arxiv.org", free_at=time.time() + 10 ** 6))
+    t = time.monotonic()
+    fetch._take_turn("https://arxiv.org/html/2612.00001")
+    assert time.monotonic() - t < 5
+
+
+def test_a_text_is_fetched_once_for_all_computers(db, monkeypatch, tmp_path):
+    from radar.sources import fulltext
+    asked = []
+    monkeypatch.setattr(fulltext, "_download", lambda i: asked.append(i) or "The text, 30 °C.")
+    for computer in ("a", "b", "b"):
+        monkeypatch.setattr(fulltext, "CACHE", tmp_path / computer)
+        assert fulltext.fetch_fulltext("2612.00001") == "The text, 30 °C."
+    assert asked == ["2612.00001"] and [f.name for f in (tmp_path / "b").iterdir()] == ["2612.00001.txt"]
+    with pytest.raises(ValueError):
+        fulltext.fetch_fulltext("../../etc/passwd")
+
+
+LONG = "We tested an artificial intelligence tutor with 200 students in two schools. " * 4
+
+
+def test_papers_from_anywhere_get_a_safe_name():
+    from radar.sources.everywhere import paper_id, row
+    from radar.sources.fulltext import _ID, _NAME
+    assert paper_id("https://doi.org/10.48550/arXiv.2612.00001v2") == "2612.00001"
+    assert paper_id("10.1186/S12877-026/../x?y") == "doi-10-1186-s12877-026-x-y"
+    long = [paper_id("10.1000/" + "a" * 90 + c) for c in "xy"]
+    assert long[0] != long[1] and all(_NAME.fullmatch(i) and len(i) <= 64 for i in long) and not _NAME.fullmatch("2612.00001") and _ID.fullmatch("2612.00001")
+    assert row("A title", LONG, [], "", doi="10.21203/rs.3.rs-1/v1", venue="Springer Science and Business Media LLC")["signals"]["venue"] == "Research Square"
+    assert row("Title", "too short", [], "2026-12-15", doi="10.1/x") is None
+    r = row("<i>AI</i> tutors &amp; schools", f"<jats:p>Abstract {LONG}</jats:p>", ["A B"], "2026-12-00", doi="10.1/x", venue="J")
+    assert r["title"] == "AI tutors & schools" and r["abstract"].startswith("We tested") and r["published"] == "2026-12-01" and r["links"] == {"abs": "https://doi.org/10.1/x"}
+
+
+def test_the_same_paper_from_three_sources_is_one_paper():
+    from radar.sources.everywhere import row
+    title = "An AI tutor for two hundred students in schools"
+    a = row(title, LONG, [], "2026-12-15", doi="10.1/x", pdf="https://j.org/x.pdf", venue="Journal", reviewed=True)
+    b = cand("2612.00001", title.upper() + "!", LONG, upvotes=7)
+    c = row("Another title of the same record in a catalogue", LONG, [], "2026-12-15", doi="10.1/x")
+    for i, x in enumerate((a, b, c)):
+        x["signals"]["sources"] = [str(i)]
+    [m] = merge([a], [b], [c])
+    assert m["arxiv_id"] == "2612.00001" and m["signals"]["upvotes"] == 7 and m["signals"]["venue"] == "Journal" and m["signals"]["reviewed"] is True
+    assert m["signals"]["sources"] == ["0", "1", "2"] and m["links"]["pdf"] == "https://j.org/x.pdf"
+    assert len(merge([cand("1", "Editorial")], [cand("2", "Editorial")])) == 2  # short titles are not proof
+
+
+def test_a_source_that_is_down_is_named_and_the_rest_goes_on(monkeypatch):
+    from radar.sources import everywhere as e
+    def broken(week, stream):
+        raise RuntimeError("HTTP 429")
+    title = "An AI tutor for two hundred students in schools"
+    good = lambda week, stream: [e.row(title, LONG, [], "2026-12-15", doi="10.1/x"), e.row("A learning robot arm with AI", LONG.replace("students in two schools", "parts"), [], "2026-12-15", doi="10.1/y"),
+                                 e.row(title + " again", LONG, [], "2020-01-01", doi="10.1/old"), None]
+    talk = lambda week, stream: [{"arxiv_id": "doi-10-1-x", "signals": {"hn": 55}}]
+    monkeypatch.setattr(e, "SOURCES", {"arxiv": ("arXiv", lambda w, s: []), "a": ("A", good), "b": ("B", broken), "hackernews": ("HN", talk)})
+    papers, report = e.collect("2026-W51", "education")
+    assert [p["arxiv_id"] for p in papers] == ["doi-10-1-x"] and papers[0]["signals"]["hn"] == 55
+    assert [(r["id"], r["found"], bool(r["problem"])) for r in report] == [("arxiv", 0, False), ("a", 1, False), ("b", 0, True), ("hackernews", 1, False)]
+    assert [p["arxiv_id"] for p in e.collect("2026-W51", "general")[0]] == ["doi-10-1-y"]
+    monkeypatch.setitem(e.SOURCES, "arxiv", ("arXiv", broken))
+    with pytest.raises(RuntimeError):
+        e.collect("2026-W51", "general")
+
+
+@pytest.mark.parametrize("url", ["http://127.0.0.1/x", "http://[::1]/", "file:///etc/passwd", "http://169.254.169.254/latest", "http://10.0.0.1/", "https://u:p@example.com/", "http://example.com:8080/"])
+def test_a_catalogue_cannot_send_us_into_the_private_network(url):
+    from radar.sources.fetch import get_open
+    with pytest.raises(ValueError):
+        get_open(url)
+
+
+def test_a_login_page_does_not_pass_for_the_paper(monkeypatch):
+    from radar.sources import fulltext
+    title, body = "Tutoring machines and memory", "Introduction. Methods. Results. " + "word " * 2000
+    pages = {"https://j.org/a.pdf": "Please log in. " + body, "https://doi.org/10.1/x": '<meta name="citation_pdf_url" content="/b.pdf">', "https://doi.org/b.pdf": f"{title} {body}"}
+    monkeypatch.setattr(fulltext, "get_open", lambda url: pages[url].encode())
+    monkeypatch.setattr(fulltext, "pdf_to_text", lambda data: data.decode())
+    assert fulltext._download_open({"pdf": "https://j.org/a.pdf", "abs": "https://doi.org/10.1/x"}, title).startswith(title)
+    with pytest.raises(fulltext.NotOpen):
+        fulltext._download_open({"pdf": "https://j.org/a.pdf"}, title)
+
+
+def test_the_jury_reads_every_title_and_ranks_by_several_comparisons():
+    from conftest import FakeModel
+    from radar import jury
+    papers = [cand(f"2612.{i:05d}", f"Paper {i:03d}", LONG, hn=0) for i in range(400)]
+    asked = []
+    class Judge(FakeModel):
+        def complete(self, system, user, schema, **k):
+            if "<titles>" in user:
+                asked.extend(re.findall(r"Paper \d+", user))
+            return super().complete(system, user, schema, **k)
+    def read(p):
+        if p["title"].endswith("7"):
+            raise OSError("closed")
+        return LONG * 9
+    out = jury.pick(papers, "general", Judge(), read)
+    assert len(set(asked)) == 400 and len(asked) == 800 and [p["rank"] for p in out] == list(range(1, len(out) + 1))
+    top = [p["title"] for p in out[:jury.FINALISTS]]
+    assert top == sorted(top) and not any(t.endswith("7") for t in top) and out[0]["signals"]["places"] == [1] * 5
+    class Harsh(Judge):                                                   # no title appeals to this one
+        def complete(self, system, user, schema, **k):
+            return '{"keep": []}' if "<titles>" in user else super().complete(system, user, schema, **k)
+    got = lambda **k: {p["arxiv_id"] for p in jury.pick(papers, "general", Harsh(), read, **k)}
+    assert got(seen={"2612.00399"}) - got() == {"2612.00399"}               # what did well before is read again in any case
+    with pytest.raises(RuntimeError, match="open full text"):
+        jury.pick(papers[:9], "general", Judge(), lambda p: 1 / 0)

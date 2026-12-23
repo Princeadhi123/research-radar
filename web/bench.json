@@ -1,0 +1,85 @@
+{
+ "text": [
+  "Take 8 fields instead of today\u2019s two, with three papers and three pilots each. One worker needs about 193 minutes. 32 workers need about 13. More workers than that do not make it faster.",
+  "The reason is the order of the work. A field has to be searched, read, rebuilt, compared and tried in that order, and that chain alone takes about 12.9 minutes. So with unlimited workers the right move is not to hurry the same work. It is to cover more fields, and to give the same paper to several workers who check each other."
+ ],
+ "charts": [
+  {
+   "title": "A week of 8 fields drops from 193 minutes to 13 with 32 workers, and more do not help",
+   "kind": "line",
+   "x_label": "Workers",
+   "y_label": "Minutes to finish the week",
+   "unit": "min",
+   "series": [
+    {
+     "name": "Measured on the real queue",
+     "points": [
+      {
+       "x": 1,
+       "y": 193.26
+      },
+      {
+       "x": 2,
+       "y": 96.08
+      },
+      {
+       "x": 4,
+       "y": 47.86
+      },
+      {
+       "x": 8,
+       "y": 23.93
+      },
+      {
+       "x": 16,
+       "y": 16.08
+      },
+      {
+       "x": 32,
+       "y": 13.06
+      },
+      {
+       "x": 64,
+       "y": 13.14
+      }
+     ]
+    },
+    {
+     "name": "Longest chain of steps",
+     "points": [
+      {
+       "x": 1,
+       "y": 12.92
+      },
+      {
+       "x": 2,
+       "y": 12.92
+      },
+      {
+       "x": 4,
+       "y": 12.92
+      },
+      {
+       "x": 8,
+       "y": 12.92
+      },
+      {
+       "x": 16,
+       "y": 12.92
+      },
+      {
+       "x": 32,
+       "y": 12.92
+      },
+      {
+       "x": 64,
+       "y": 12.92
+      }
+     ]
+    }
+   ],
+   "source": "Our benchmark",
+   "note": "The queue is real and the work is simulated: jobs wait for the times automated runs took. To finish in about a minute each, the runs were sped up 14 to 207 times, which makes the queue\u2019s own overhead look larger than it is."
+  }
+ ]
+}

@@ -1,0 +1,106 @@
+{
+ "headline": "The small AI model that solved the fewest maths problems was the best at explaining pupils' mistakes",
+ "summary": [
+  "Small AI language models can run on modest hardware, which can keep costs down and pupils' data inside the school. This paper asks whether they are good enough to help maths teachers.",
+  "The authors tested three of them on two jobs: solving word problems, and explaining what a pupil misunderstood when giving a wrong answer. Thirty maths teachers judged the explanations without knowing who wrote them.",
+  "The order changed. Qwen solved the most problems (92.19%) and Llama the fewest (79.91%), yet teachers accepted 69% of Llama's explanations and 55% of Qwen's. Phi solved 88.70%, but only 25% of its explanations were accepted.",
+  "None of them matched the explanations that came with the dataset, which teachers accepted 88% of the time. A good maths score is not proof that a model can diagnose mistakes, and a teacher still has to check what it writes."
+ ],
+ "problem": "Schools with little money or strict privacy rules cannot always use large AI services. Small models are cheaper and can run locally, but they are usually ranked by how many maths problems they solve. A teacher needs something else: a good account of why a pupil went wrong. Few studies check whether small models can give one, or whether the usual maths scores tell you which model will.",
+ "steps": [
+  {
+   "title": "Pick three small open models",
+   "detail": "Llama 3.2 has 3 billion internal settings, Phi-4 Mini about 3.8 billion and Qwen 2.5 has 7 billion. All three can run on modest hardware."
+  },
+  {
+   "title": "Train a separate copy for each job",
+   "detail": "One copy of each model got extra training on 7,473 school word problems (GSM8K). Another copy got extra training on 5,364 examples that link a wrong answer to the misconception behind it (EEDI)."
+  },
+  {
+   "title": "Score the solving",
+   "detail": "Each model answered 1,319 word problems that were not used in training. A program checked the final number."
+  },
+  {
+   "title": "Let teachers judge the explanations",
+   "detail": "For 29 questions with a wrong answer, 30 maths teachers saw four explanations: one from each model and the one supplied with the dataset. They ticked every explanation that correctly named the misconception, without being told the source."
+  },
+  {
+   "title": "Compare, and sort the failures",
+   "detail": "The authors compared how many explanations from each source were accepted, overall and by topic. Two people sorted the rejected ones into six kinds of error. The most common was misreading the pupil's wrong answer."
+  }
+ ],
+ "key_numbers": [
+  {"value": "92.19%", "label": "of 1,319 word problems solved by Qwen, the best solver", "where": "Table 1"},
+  {"value": "79.91%", "label": "solved by Llama, the weakest solver of the three", "where": "Table 1"},
+  {"value": "69%", "label": "of Llama's explanations accepted by teachers, the most of any model (19.87 of 29)", "where": "Table 3"},
+  {"value": "25%", "label": "of Phi's explanations accepted, although it solved 88.70% of the problems", "where": "Table 3"},
+  {"value": "88%", "label": "of the dataset's own explanations accepted, so even the reference did not always convince", "where": "Table 3"}
+ ],
+ "charts": [
+  {
+   "title": "The weakest solver wrote the explanations teachers accepted most often",
+   "kind": "bar",
+   "x_label": "Model",
+   "y_label": "Share correct or accepted",
+   "unit": "%",
+   "series": [
+    {"name": "Word problems solved", "points": [{"x": "Qwen 2.5 7B", "y": 92.19}, {"x": "Phi-4 Mini", "y": 88.7}, {"x": "Llama 3.2 3B", "y": 79.91}]},
+    {"name": "Explanations accepted by teachers", "points": [{"x": "Qwen 2.5 7B", "y": 55}, {"x": "Phi-4 Mini", "y": 25}, {"x": "Llama 3.2 3B", "y": 69}]}
+   ],
+   "source": "Table 3 of the paper",
+   "note": "Solving is scored on 1,319 problems. Explanations are the average share of 29 accepted per teacher. The dataset's own explanations reached 88%."
+  },
+  {
+   "title": "Llama leads in three of the four topics and comes last in statistics",
+   "kind": "bar",
+   "x_label": "Topic",
+   "y_label": "Explanations accepted by teachers",
+   "unit": "%",
+   "series": [
+    {"name": "Qwen 2.5 7B", "points": [{"x": "Arithmetic", "y": 40}, {"x": "Algebra", "y": 56.7}, {"x": "Geometry", "y": 64.8}, {"x": "Statistics", "y": 75.6}]},
+    {"name": "Phi-4 Mini", "points": [{"x": "Arithmetic", "y": 23}, {"x": "Algebra", "y": 21.5}, {"x": "Geometry", "y": 17.1}, {"x": "Statistics", "y": 64.4}]},
+    {"name": "Llama 3.2 3B", "points": [{"x": "Arithmetic", "y": 60.3}, {"x": "Algebra", "y": 71.5}, {"x": "Geometry", "y": 81.4}, {"x": "Statistics", "y": 56.7}]}
+   ],
+   "source": "Table 8 of the paper",
+   "note": "Ratings per model: 300 for arithmetic, 270 for algebra, 210 for geometry and only 90 for statistics, so the last group is the least certain."
+  },
+  {
+   "title": "Extra training barely changed how many problems each model solved",
+   "kind": "bar",
+   "x_label": "Model",
+   "y_label": "Word problems solved",
+   "unit": "%",
+   "series": [
+    {"name": "Before extra training", "points": [{"x": "Qwen 2.5 7B", "y": 90.75}, {"x": "Phi-4 Mini", "y": 89.31}, {"x": "Llama 3.2 3B", "y": 79.0}]},
+    {"name": "After extra training", "points": [{"x": "Qwen 2.5 7B", "y": 92.19}, {"x": "Phi-4 Mini", "y": 88.7}, {"x": "Llama 3.2 3B", "y": 79.91}]}
+   ],
+   "source": "Table 1 of the paper",
+   "note": "All scores are on the same 1,319 problems. The paper gives no before-training score for the explanations."
+  }
+ ],
+ "strengths": [
+  "Real maths teachers judged the explanations: 30 of them gave 3,480 yes-or-no judgments without knowing which model wrote what.",
+  "The teachers agreed with each other fairly well (a Gwet's AC1 score of 0.73), so the result is not one person's taste.",
+  "Solving and explaining are scored separately for the same three models, which is what makes the mismatch visible.",
+  "The dataset's own explanations went through the same blind test. That gives a realistic ceiling of 88%, not 100%.",
+  "The test questions were kept out of the training data for both jobs."
+ ],
+ "limits": [
+  "Only three models were compared, and they differ in size, maker and training all at once. The study cannot say why Llama explained mistakes better.",
+  "Each model wrote one explanation for each of just 29 questions. The main test (Table 2) allows for differences between teachers, but not for the luck of which questions were picked.",
+  "Solving and explaining were measured on different copies of each model and on different questions. The paper does not report whether a model could solve the question whose wrong answer it was explaining.",
+  "There is no score for the explanations before the extra training, so its effect on them is unknown. On solving it changed little, and Phi got slightly worse (Table 1).",
+  "Teachers judged whether an explanation fits a wrong answer. No pupils took part, so nothing here shows that the explanations help anyone learn. Also, 24 of the 30 teachers are from Cyprus.",
+  "Some details do not add up. Training is described as both 5 epochs and 1,500 steps, which do not match for these dataset sizes. As we count them, Table 7 lists one fewer failed question for Qwen and for Phi than the text does. Table 5 shows smaller gaps between models than the counts in Table 3 imply."
+ ],
+ "who_should_care": "Teachers and school leaders thinking about an AI helper that runs on their own computers, and developers choosing a model for one. A maths leaderboard is not enough to choose by. Test the model on explaining mistakes, and let teachers be the judges.",
+ "glossary": [
+  {"term": "Small language model", "meaning": "An AI model that reads and writes text and has a few billion internal settings. That is small enough to run without a large data centre."},
+  {"term": "Misconception", "meaning": "A wrong idea or rule that a pupil applies, such as subtracting fractions without finding a common denominator."},
+  {"term": "Extra training (fine-tuning)", "meaning": "Showing an existing model many examples of one task so that it gets better at that task."},
+  {"term": "Epoch and step", "meaning": "An epoch is one full pass through the training examples. A step is one small update from a handful of them."},
+  {"term": "GSM8K", "meaning": "A public set of school maths word problems that take several steps to solve."},
+  {"term": "EEDI", "meaning": "A public set of multiple-choice maths questions. Wrong options are labelled with the misconception behind them."},
+  {"term": "Gwet's AC1", "meaning": "A score for how far judges agree beyond what chance would give. 1 means full agreement."}
+ ]
+}

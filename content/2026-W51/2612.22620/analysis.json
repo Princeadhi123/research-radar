@@ -1,0 +1,229 @@
+{
+ "headline": "Students using Gemini's Guided Learning did better on the worksheet, then worse on the test they took without it",
+ "summary": [
+  "Some AI chat products now have a learning mode that asks questions and explains in stages instead of just giving answers. This paper tried one of them, Gemini's Guided Learning, in two sessions of a graduate business course.",
+  "Each time, the class using Guided Learning scored higher on the worksheet while the tool was open. Each time, it scored lower on a paper test taken right afterwards with all devices away: 13.0 points below a class taught by the instructor, and 16.5 points below a class using ordinary Gemini.",
+  "Students liked being questioned and being able to ask for another explanation. They also found the mode wordy, said it skipped basics they needed, and could not tell whether its diagrams and calculations were right.",
+  "The authors present this as an exploratory classroom report, not proof of cause. Only two classes took part, one per condition each time, so a difference between the classes could be behind part of the gap."
+ ],
+ "problem": "Students already have these learning modes, and some universities provide them to everyone on campus. But most evidence is about custom-built tutors or plain chatbots, or about how good the AI's replies look to experts. It is unclear whether students can do more on their own after using a ready-made learning mode. A good score while the AI is open does not answer that.",
+ "steps": [
+  {
+   "title": "Two classes, one course",
+   "detail": "The students were in a master's-level business analytics course. They sat in two existing classes with the same instructor and materials. 54 student records were available in each study."
+  },
+  {
+   "title": "Study 1: AI mode against a teacher",
+   "detail": "On neural-network basics, one class used Guided Learning (26 students). The other was taught by the instructor (28 students) with no AI or web search."
+  },
+  {
+   "title": "Study 2: swap, then AI mode against plain AI",
+   "detail": "On networks that handle sequences, the class that had the instructor now used Guided Learning. The other class used Gemini with the learning mode switched off. Each had 27 students."
+  },
+  {
+   "title": "Same routine each time",
+   "detail": "Students took a pretest on paper, worked for 40 minutes on a shared worksheet, then put devices away and took a paper test. The test mixed repeated questions with new ones that used the ideas in a different setting."
+  },
+  {
+   "title": "Compare scores and ask students",
+   "detail": "The instructor graded without knowing the condition. The authors compared class averages, with and without adjusting for pretest scores. They also collected team reflections, a survey and a later poll."
+  }
+ ],
+ "key_numbers": [
+  {
+   "value": "-13.0 points",
+   "label": "Test score with Guided Learning compared with instructor teaching (67.4% against 80.5%)",
+   "where": "Table 2, Study 1"
+  },
+  {
+   "value": "-16.5 points",
+   "label": "Test score with Guided Learning compared with ordinary Gemini (35.4% against 51.9%)",
+   "where": "Table 2, Study 2"
+  },
+  {
+   "value": "+13.2 and +14.4",
+   "label": "Worksheet lead for Guided Learning, in points, while the tool was available (Studies 1 and 2)",
+   "where": "Table 2"
+  },
+  {
+   "value": "-21.1 points",
+   "label": "Study 1 gap on new questions; on repeated questions it was 7.2 points",
+   "where": "Table 2, Study 1"
+  },
+  {
+   "value": "0 of 46",
+   "label": "Students who preferred Gemini after the instructor later taught the harder topic; 30 preferred the instructor",
+   "where": "Results, Instructor Preference"
+  }
+ ],
+ "charts": [
+  {
+   "title": "Guided Learning led on the worksheet and trailed on the test, in both studies",
+   "kind": "dot",
+   "x_label": "",
+   "y_label": "Guided Learning minus the other class",
+   "unit": "points",
+   "series": [
+    {
+     "name": "Study 1 (vs instructor)",
+     "points": [
+      {
+       "x": "Pretest",
+       "y": 6.7,
+       "lo": -4.1,
+       "hi": 17.5
+      },
+      {
+       "x": "Worksheet",
+       "y": 13.2,
+       "lo": 2.3,
+       "hi": 24.2
+      },
+      {
+       "x": "Test without AI",
+       "y": -13.0,
+       "lo": -21.2,
+       "hi": -4.9
+      }
+     ]
+    },
+    {
+     "name": "Study 2 (vs ordinary Gemini)",
+     "points": [
+      {
+       "x": "Pretest",
+       "y": 19.3,
+       "lo": 6.2,
+       "hi": 32.3
+      },
+      {
+       "x": "Worksheet",
+       "y": 14.4,
+       "lo": 2.6,
+       "hi": 26.1
+      },
+      {
+       "x": "Test without AI",
+       "y": -16.5,
+       "lo": -25.4,
+       "hi": -7.5
+      }
+     ]
+    }
+   ],
+   "source": "Table 2 of the paper",
+   "note": "Lines are the paper's 95% intervals. They treat every student as independent, although whole classes were assigned."
+  },
+  {
+   "title": "In Study 1 the gap was larger on new questions than on repeated ones",
+   "kind": "bar",
+   "x_label": "",
+   "y_label": "Average test score",
+   "unit": "%",
+   "series": [
+    {
+     "name": "Guided Learning",
+     "points": [
+      {
+       "x": "Repeated from pretest",
+       "y": 72.0
+      },
+      {
+       "x": "New questions",
+       "y": 61.1
+      }
+     ]
+    },
+    {
+     "name": "Instructor-led",
+     "points": [
+      {
+       "x": "Repeated from pretest",
+       "y": 79.2
+      },
+      {
+       "x": "New questions",
+       "y": 82.1
+      }
+     ]
+    }
+   ],
+   "source": "Table 2 of the paper",
+   "note": "The gap on repeated questions was not statistically significant (p=.117). The paper does not test whether the two gaps differ from each other."
+  },
+  {
+   "title": "After a normal lecture on the same topic, no student in the poll preferred Gemini",
+   "kind": "bar",
+   "x_label": "",
+   "y_label": "Students (46 answered)",
+   "unit": "",
+   "series": [
+    {
+     "name": "Students",
+     "points": [
+      {
+       "x": "Preferred the instructor",
+       "y": 30
+      },
+      {
+       "x": "Gemini as a complement",
+       "y": 8
+      },
+      {
+       "x": "Neutral or unclear",
+       "y": 8
+      },
+      {
+       "x": "Preferred Gemini",
+       "y": 0
+      }
+     ]
+    }
+   ],
+   "source": "Results, 'Instructor Preference After Subsequent Instruction'",
+   "note": "The poll came one week after Study 2. The lecture was the students' second time with the topic, which favours it."
+  }
+ ],
+ "strengths": [
+  "It measures what students can do alone, not only what they produce with the AI open.",
+  "The classes swapped roles between studies. If one class were simply stronger throughout, the gap should have flipped direction, and it did not.",
+  "Both classes got the same worksheet, goals and time, and grading was blind to condition.",
+  "The authors report effect sizes and intervals, call the results exploratory, and list the main design problem themselves.",
+  "The tests, worksheets and survey questions are public, so others can reuse them."
+ ],
+ "limits": [
+  "Each condition had one class per study. The effect of the mode cannot be separated from differences between the classes. The authors say so, but the p values still treat the 54 students as independent.",
+  "In Study 2 the Guided Learning class started 19.3 points ahead on the pretest. Adjusting for this left the gap at exactly 16.5, which means pretest scores said almost nothing about test scores. That makes the adjustment weak protection. The paper does not discuss this.",
+  "The swap does not remove carry-over. The class that used Guided Learning in Study 2 had learned the basics from the instructor, and the other class had learned them with Guided Learning.",
+  "The instructor taught the comparison class in Study 1 and also scored the tests, which were developed by the instructor. The questions may have fit the lecture better than the AI chats.",
+  "The paper reports no analysis of the chat logs, so we cannot see whether students spent their time thinking, reading long replies or copying answers.",
+  "One product version, one course and a test straight after class. Nothing shows what students remembered later."
+ ],
+ "who_should_care": "Teachers and universities deciding how to use built-in AI learning modes, and the companies that design them. The practical message is modest: do not judge learning from work done with the AI open, and include a check without it.",
+ "glossary": [
+  {
+   "term": "Learning mode",
+   "meaning": "A setting in a general AI chat product that makes it ask questions and explain step by step instead of answering directly."
+  },
+  {
+   "term": "Cohort",
+   "meaning": "A group of students who take the course together in the same time slot. Here there were two."
+  },
+  {
+   "term": "Pretest adjustment",
+   "meaning": "A calculation that estimates what the gap would be if both classes had started with the same pretest score."
+  },
+  {
+   "term": "95% interval",
+   "meaning": "A range of values that fit the data reasonably well. If it includes zero, the data do not rule out no difference."
+  },
+  {
+   "term": "p value",
+   "meaning": "How often a gap at least this large would appear by luck alone if there were no real difference and the test's assumptions held."
+  },
+  {
+   "term": "Points",
+   "meaning": "Percentage points: the plain difference between two percentages, such as 80% minus 67% = 13 points."
+  }
+ ]
+}

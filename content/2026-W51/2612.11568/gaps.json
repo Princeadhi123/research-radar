@@ -1,0 +1,151 @@
+[
+ {
+  "title": "Score focus predictors by what they change, not by how often they are right",
+  "question": "Which offline score best tells us whether moving a predicted line to the top will help a reader who stops early: the usual hit rate, precision, or a score that counts only the moves that change what gets read?",
+  "why_open": "The paper links its scores to real benefit with only five conditions, two of them simple rules. Its scores give full credit for naming a line that is already on top, where moving it changes nothing. In our small rebuild this mattered: a trained predictor was right 42% of the time but gained only 0.2 points, because it mostly named the opening sentence. When the focus was elsewhere, it found it about 11% of the time. A benchmark can therefore reward a predictor that is useless in practice. We found no study that shows which score a designer should trust, or when it is better to leave the reply alone.",
+  "evidence": [
+   {
+    "arxiv_id": "2612.11568",
+    "says": "Table C.6 ties mid-reply precision to finished tasks with r = +0.907, but over five conditions only. Two predictors with nearly equal precision (29.83% and 29.94%) finish the same number of tasks."
+   },
+   {
+    "arxiv_id": "2612.11568",
+    "says": "Table C.6: random order already cuts average turns from 22.04 to 17.18, so part of the benefit does not come from predicting well."
+   },
+   {
+    "arxiv_id": "2612.11568",
+    "says": "Table A.2: 36,383 of 76,758 turns had no clear focus and were left out, so the cost of moving lines when nothing stands out was not measured."
+   }
+  ],
+  "hypotheses": [
+   "A score that counts only changes to the visible part of the reply ranks predictors by real benefit better than Hit@1 or Precision@1 does.",
+   "Two predictors with the same Hit@1 can differ in benefit by several points, depending on where their correct guesses sit.",
+   "Moving a line only when the predictor is confident beats always moving one, and most of the benefit comes from a minority of replies."
+  ],
+  "design": [
+   {
+    "title": "Define the score",
+    "detail": "For each reply, compare the chance that the focus line is visible before and after the move, for a given reading limit. Average over several limits. This needs only the focus labels and the predictions."
+   },
+   {
+    "title": "Pilot on one CPU",
+    "detail": "Extend our rebuild: 2,483 public SciQ passages, about 30 predictors of varied quality, reading limits from 20% to 80%. Check which score best ranks the predictors by reader success. Runs in about a minute."
+   },
+   {
+    "title": "Add a leave-it-alone option",
+    "detail": "Let each predictor move a line only above a confidence threshold. Set the threshold on one half of the data and test on the other half."
+   },
+   {
+    "title": "Repeat with language model readers",
+    "detail": "Use the paper's telecom setup with at least 12 predictors, so the link rests on more than five points. This part needs model access and a modest budget."
+   },
+   {
+    "title": "Check with people",
+    "detail": "Show 150 to 200 people replies under a time limit, in original or changed order, and measure right answers and time. This part needs ethics approval and paid participants."
+   }
+  ],
+  "contribution": "A tested scoring rule for focus prediction that tracks real benefit, a simple rule for when not to reorder, and an estimate of how misleading the usual scores can be. Benchmark authors could adopt it without collecting new labels.",
+  "closest_work": [
+   {
+    "title": "Which questions should I answer? Salience Prediction of Inquisitive Questions",
+    "url": "https://arxiv.org/abs/2404.10917",
+    "difference": "Predicts which questions a reader might ask are worth answering. From its abstract, it does not deal with reordering a reply or with which offline score predicts a reader's gain."
+   },
+   {
+    "title": "AI Should Be More Human, Not More Complex",
+    "url": "https://arxiv.org/abs/2508.04713",
+    "difference": "Compares whole answers from AI search systems and reports that people prefer concise ones. It does not predict which line matters or test the same words in a new order."
+   }
+  ],
+  "risks": [
+   "The new score may agree with precision on real chat data, which would make the result less interesting.",
+   "Simulated readers stop at a fixed point. Real people skim and jump, so the visible part must be modelled with care.",
+   "SciQ questions were written for exams, so pilot numbers may not carry over to chat."
+  ],
+  "venues": [
+   "EMNLP",
+   "SIGIR",
+   "CHI"
+  ],
+  "novelty": 3,
+  "feasibility": 5,
+  "impact": 4
+ },
+ {
+  "title": "Replies are like clicks: separate where a line sits from how much people care about it",
+  "question": "How much of the user focus seen in chat logs is caused by a line's position rather than its content, and does correcting for this give predictors that still work after the reply is reordered?",
+  "why_open": "The labels come from replies people read in one fixed order. A line may be picked up because it matters, or because it was last and easy to answer. The paper treats the marked line as the thing the user cared about, then uses it to decide what to move. If position caused part of the label, a predictor trained on it learns the old layout and its advice may fail once the layout changes. Web search met the same problem with clicks and built methods to correct for it. In four arXiv searches we found no work that applies them to lines inside an assistant's reply, though four searches cannot prove there is none.",
+  "evidence": [
+   {
+    "arxiv_id": "2612.11568",
+    "says": "Section 3.3: 53.66% of marked focus ends on the final line. Table C.1: always guessing that line scores 54.59% on the test set, above every main model."
+   },
+   {
+    "arxiv_id": "2612.11568",
+    "says": "Section 5.2: 76.4% of the new hits gained by full fine-tuning come from turns that end on the last line, and nearly a third of mid-reply turns are wrongly given the last line."
+   },
+   {
+    "arxiv_id": "2612.11568",
+    "says": "Section 5.1 and Table C.6 test reordering only with simulated users. Whether real people would pick up a different line in a new order is not measured."
+   }
+  ],
+  "hypotheses": [
+   "If the same reply is shown in two orders, a clear share of people pick up a different line, with a pull toward the first and last lines.",
+   "A predictor corrected for position loses accuracy on logged data but gains accuracy on replies shown in random order.",
+   "The position effect is larger for long replies and for replies that end in a question."
+  ],
+  "design": [
+   {
+    "title": "Simulate with a known answer",
+    "detail": "Create replies where each line has a true interest value and a position effect. Generate follow-ups, train plain and corrected predictors, and check which one recovers true interest. Runs on one CPU in under a minute."
+   },
+   {
+    "title": "Test the correction when its assumption is wrong",
+    "detail": "Repeat with position effects that differ by reply length or user. This shows when the correction does harm."
+   },
+   {
+    "title": "Collect a small randomised set",
+    "detail": "Take about 200 replies made of lines that can be safely reordered. Show each in two or three random orders to different people and ask for their next message. This needs participants and ethics approval."
+   },
+   {
+    "title": "Estimate the position effect",
+    "detail": "Compare how often the same line is picked up at each position. Give intervals grouped by reply and by person."
+   },
+   {
+    "title": "Correct and re-test",
+    "detail": "Train predictors on public chat logs with and without the correction. Score both on the randomised set. The larger models need a GPU."
+   }
+  ],
+  "contribution": "The first estimate we know of for how much a line's position drives what users pick up in assistant replies, a small public randomised test set, and evidence on whether search-style corrections carry over to chat.",
+  "closest_work": [
+   {
+    "title": "Position Bias Estimation for Unbiased Learning-to-Rank in eCommerce Search",
+    "url": "https://arxiv.org/abs/1812.09338",
+    "difference": "Estimates position effects from shopping search clicks without running an experiment. It covers lists of separate products, not lines of one text that depend on each other."
+   },
+   {
+    "title": "Doubly-Robust Estimation for Correcting Position-Bias in Click Feedback for Unbiased Learning to Rank",
+    "url": "https://arxiv.org/abs/2203.17118",
+    "difference": "Gives a stronger correction method for clicks on rankings. We would borrow this kind of method; it does not look at conversations or follow-up messages."
+   },
+   {
+    "title": "To Model or to Intervene: A Comparison of Counterfactual and Online Learning to Rank from User Interactions",
+    "url": "https://arxiv.org/abs/1907.06412",
+    "difference": "Compares correcting logged clicks with running live changes. The same choice arises here, but the study is about search results, not replies in a chat."
+   }
+  ],
+  "risks": [
+   "Reordering can break the meaning of a reply, so only some replies can be used and they may not be typical.",
+   "Paid participants may answer differently from people with a real task of their own.",
+   "The last line is often a real question to the user. Its pull is then content as well as position, and the two are hard to separate."
+  ],
+  "venues": [
+   "SIGIR",
+   "CHI",
+   "EMNLP"
+  ],
+  "novelty": 4,
+  "feasibility": 3,
+  "impact": 4
+ }
+]
