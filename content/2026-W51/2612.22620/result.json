@@ -568,5 +568,25 @@
   "runtime_s": 18.9,
   "repeats": {
     "partly": 4
+  },
+  "plain": {
+    "why": "In our simulated classes, where the learning mode did nothing, two lower scores this large in a row were rare, so the pair is hard to blame on chance. But chance alone could produce either gap by itself once classmates resemble each other a little, so only part of the claim held up.",
+    "parts": [
+      {
+        "says": "In both classroom studies, the class using Guided Learning scored lower on the test taken without the tool, and chance alone does not explain this.",
+        "agrees": "yes",
+        "saw": "In simulated worlds where the mode had no effect, two gaps this large in the same direction showed up in at most about 1 of 100 cases, even when classes differed somewhat."
+      },
+      {
+        "says": "Each study's gap, 13.0 points in the first and 16.5 in the second, is clear of chance on its own.",
+        "agrees": "no",
+        "saw": "Once students in the same class are allowed to resemble each other slightly, we cannot be sure either gap is real. The paper's check then flagged a gap in about a third of worlds with no real effect."
+      },
+      {
+        "says": "Both gaps still count after taking the pretest into account.",
+        "agrees": "no",
+        "saw": "That does not rule out chance either. The adjusted check also flagged a gap in about three in ten worlds where there was no real effect."
+      }
+    ]
   }
 }

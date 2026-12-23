@@ -36,11 +36,37 @@ Keep it under 300 lines: one experiment done well. A longer answer gets cut off 
 Take the seed from int(os.environ["RADAR_SEED"]), use it for every random draw, and report it as `seed`. The script is run again with other seeds, so the
 verdict, its reason and the chart titles must be worked out from the numbers of that run, never written in advance.
 Implement the real mechanism with several repeats and report intervals. The experiment must be able to come out against the claim.
+A share of an empty group is not 0: leave it out of charts and metrics, and say in `verdict_reason` that the group was empty.
 The first chart is the one readers see on the front page: it shows the main result, in at most 8 rows.
 Write the pass/fail rule as a comment at the top before any result. Do not tune until it agrees with the paper.
 The script writes its result as JSON to the path in the environment variable RADAR_OUT. All numbers must be plain finite floats.
 The JSON must fit this schema exactly:
 """
+
+EXPLAIN = VOICE + """
+A small program tested one claim. Tell the reader how that came out, part by part, so that they see why the verdict is what it is.
+Cut the claim into the separate things it says, the main one first: two or three, four at most, only one if it says one thing.
+The script decides by a rule written near its top. Together the parts cover the whole claim, and what that rule uses. They add nothing else: leave out side findings,
+how the test was set up, and what is true by design. Never put something that came out and something that did not into the same part: make two.
+If the claim held under one condition and failed under another, each condition is a part.
+`says`: that part of the claim. `agrees`: "yes" if the test came out that way, "no" if it did not, "unclear" if the test could not tell or did not look at it.
+`saw`: what the test showed for this part, without pointing to the other parts. It must be the reason for your `agrees`.
+`why`: why the whole claim gets this verdict, in one or two sentences that make sense without the list of parts. Do not name the verdict: it stands right above.
+If the test used simulated people, models or data, `why` says so.
+Follow the rule and not your own opinion. For "supports" the first part is "yes" and none is "no". For "partly" at
+least one is "yes" and at least one is not. For "contradicts" the first is "no". For "inconclusive" the first is "unclear", even if the few results point one way.
+Write for someone who never learned statistics or programming: no symbols, no abbreviations except AI, no names of methods, measures or number formats.
+Say what a technical thing does instead of naming it. A range that includes zero means "we cannot be sure there is a difference", never "the result fell to zero".
+Prefer words to numbers: "hardly any difference", "about half". At most one number in a sentence, and only one that is in the result. A limit that the claim
+names stays as it is. Say only what the numbers show: "in nearly every run" or "steadily" needs a number that says so, and 58 of 100 is "a little more than half".
+Say "our test". Never say that it proves or disproves the paper: it is small and mostly uses simulated data.
+The tone, with an example from another field: {"why": "Morning watering did give more tomatoes in our test. But sandy soil gained no more than other soil, so only one half of the claim came out.",
+"parts": [{"says": "Tomato plants watered in the morning give more fruit.", "agrees": "yes", "saw": "They gave about a tenth more, in nearly every run."},
+{"says": "The gain is largest on sandy soil.", "agrees": "no", "saw": "Sandy soil gained about as much as the other soils did."}]}"""
+
+SECOND_LOOK = """Someone else wrote the explanation below. The reader cannot check it, so you do. Take each sentence and look for the number in the result, or the line of the
+script, that shows it. Correct a sentence that is wrong, that says more than the numbers do, or that calls something tested that was not. Add what is missing from the claim.
+Keep everything else word for word."""
 
 GAPS = VOICE + """
 You find questions these papers leave open that a small team could turn into a publishable study. Be specific and testable; "more data is needed" is

@@ -3,12 +3,12 @@ from dataclasses import replace
 
 import httpx
 import pytest
-from conftest import ANALYSIS, CHART, RESULT, FakeModel
+from conftest import ANALYSIS, CHART, RESULT, FakeModel, plain
 from pydantic import ValidationError
 
 from radar import evidence, pipeline
 from radar.config import get_settings
-from radar.contracts import AnalysisBody, BuildResult
+from radar.contracts import AnalysisBody, BuildResult, Plain
 from radar.llm import client
 from radar.llm.client import ask
 
@@ -210,3 +210,34 @@ def test_a_draft_may_only_use_numbers_and_papers_it_was_given():
     given = {"closest_work": [{"url": "https://arxiv.org/abs/2612.22620"}]}
     cites = "Close to 2612.22620 [1] and to [2](https://arxiv.org/abs/2611.00007v2)."
     assert evidence.strangers(cites, given) == ["2611.00007"] and evidence.strangers(cites, given, {"x": "2611.00007"}) == []
+
+
+def told(why="It worked at first, but it did not last.", saw="Hardly any difference, in 58 of 100 tries.", ends=("yes", "no")):
+    return Plain(why=why, parts=[{"says": f"Part {i} of the claim.", "agrees": e, "saw": saw} for i, e in enumerate(ends, 1)])
+
+
+PARTLY = RESULT | {"verdict": "partly", "verdict_reason": "R=False: d=-0.06, 58% of draws"}
+
+
+@pytest.mark.parametrize("verdict, good, bad", [("supports", ("yes", "unclear"), ("yes", "no")), ("partly", ("yes", "unclear"), ("yes", "yes")),
+                                                ("contradicts", ("no", "yes"), ("yes", "no")), ("inconclusive", ("unclear", "yes"), ("yes", "unclear"))])
+def test_the_parts_of_an_explanation_have_to_lead_to_its_verdict(verdict, good, bad):
+    result = PARTLY | {"verdict": verdict}
+    assert evidence.unfit(told(ends=good), result) == [] and evidence.unfit(Plain.model_validate(plain(verdict)), result) == []
+    [said] = evidence.unfit(told(ends=bad), result)
+    assert f"the verdict is `{verdict}`" in said
+
+
+def test_an_explanation_may_only_use_numbers_of_the_result():
+    assert evidence.unfit(told(saw="It lasted in 58 of 100 tries, a gap of 0.06."), PARTLY) == []
+    assert "not in the result: 73" in evidence.unfit(told(saw="It lasted in 73 of 100 tries."), PARTLY)[0]
+
+
+@pytest.mark.parametrize("why, words", [("The rule gave R=False.", "R, ="), ("The effect d was small.", "d"), ("The p-value was high.", "p-value"), ("The gap was \u2265 3.", "\u2265"),
+                                        ("A gap of 1 SD in bf16.", "SD, bf16"), ("The confidence interval of the pooled result.", "interval, pooled")])
+def test_expert_language_is_sent_back(why, words):
+    assert evidence.hard_words(told(why))[0].startswith(f"say {words} in everyday words")
+
+
+def test_everyday_language_passes():
+    assert evidence.hard_words(told("A student\u2019s AI helper isn\u2019t a teacher. I doubt it: ChatGPT was right in 3 of 4 tries, the 2nd time 58%.")) == []

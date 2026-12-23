@@ -29,6 +29,11 @@ RESULT = {"claim": "A beats B", "built": "x", "differences": ["small"], "verdict
           "metrics": [{"name": "m", "value": 1.0, "unit": "", "lo": None, "hi": None}], "charts": [CHART], "seed": 1, "runtime_s": 0.1}
 
 
+def plain(verdict="supports"):
+    ends = {"supports": ["yes", "yes"], "partly": ["yes", "no"], "contradicts": ["no", "yes"], "inconclusive": ["unclear", "yes"]}[verdict]
+    return {"why": "This is why.", "parts": [{"says": f"Part {i} of the claim.", "agrees": e, "saw": "Our test showed this."} for i, e in enumerate(ends, 1)]}
+
+
 def gap(title="A gap", ids=("2612.00001",), url="https://arxiv.org/abs/2612.09999"):
     return {"title": title, "question": "q?", "why_open": "w", "evidence": [{"arxiv_id": i, "says": "s"} for i in ids], "hypotheses": ["h"],
             "design": [{"title": "One", "detail": "d"}, {"title": "Two", "detail": "d"}], "contribution": "c",
@@ -65,4 +70,6 @@ class FakeModel:
             return json.dumps({"order": [{"n": n, "why": f"Because of {title}."} for n, title in sorted(self.papers(user), key=lambda x: x[1])]})
         if props == {"gaps"}:
             return "```json\n" + json.dumps({"gaps": [gap("Gap one"), gap("Gap two", url="https://made.up/paper")]}) + "\n```"
+        if props == {"why", "parts"}:
+            return json.dumps(plain(re.search(r'"verdict": "(\w+)"', user)[1]))
         raise AssertionError(props)

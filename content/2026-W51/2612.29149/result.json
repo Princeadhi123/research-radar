@@ -265,5 +265,20 @@
   "repeats": {
     "contradicts": 10,
     "inconclusive": 1
+  },
+  "plain": {
+    "why": "In our test, built with tiny trained AI models and made-up exercises, errors we planted were caught only slightly more often than the writer's own errors. That gap stayed under the bar we had set, and putting a real slip into a clean text did not widen it.",
+    "parts": [
+      {
+        "says": "A test with planted errors makes the AI judges look better than they are on real mistakes, because planted errors are easier to catch.",
+        "agrees": "no",
+        "saw": "The fully trained judges caught every planted error and nearly all of the real ones. The gap was about two points, and even its highest likely value stayed below the five points we needed to call it a clear gap."
+      },
+      {
+        "says": "The reason planted errors are easier is that they clash with the text around them.",
+        "agrees": "no",
+        "saw": "When we copied the writer's own first slip into an otherwise correct solution, the judges caught it only slightly more often than in the writer's own faulty text. That gap also stayed below five points."
+      }
+    ]
   }
 }

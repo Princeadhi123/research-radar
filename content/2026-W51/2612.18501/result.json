@@ -360,5 +360,30 @@
   "repeats": {
     "partly": 8,
     "supports": 2
+  },
+  "plain": {
+    "why": "In our test the points tracked how close each answer came to the true best, the checking program made no mistakes, and the ranking told solvers apart. But the ranking shifted more than the claim allows when the scoring was changed. Simple search programs stood in for AI agents, on small tasks.",
+    "parts": [
+      {
+        "says": "Scoring answers against a fixed earlier result measures real progress, even when nobody knows the best answer.",
+        "agrees": "yes",
+        "saw": "The order of solvers by points matched their order by true closeness to the best known answer very closely."
+      },
+      {
+        "says": "A program can check the raw answers on its own, without trusting what the solver claims.",
+        "agrees": "yes",
+        "saw": "The checking program judged every one of its test cases correctly, accepting the valid answers and rejecting the broken ones."
+      },
+      {
+        "says": "The resulting ranking clearly separates stronger systems from weaker ones.",
+        "agrees": "yes",
+        "saw": "Even with just one try per task, the ranking put two good solvers in the right order about 85% of the time."
+      },
+      {
+        "says": "The ranking hardly changes with the scoring details, matching every other way of scoring to at least 0.968.",
+        "agrees": "no",
+        "saw": "One other way of scoring, which counts only fully solved tasks, reordered the solvers more than our own pass mark allowed. Repeat runs with other random starts mostly fell short too."
+      }
+    ]
   }
 }

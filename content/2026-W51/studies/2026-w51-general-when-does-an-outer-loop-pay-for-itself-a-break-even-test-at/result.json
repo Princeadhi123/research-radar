@@ -832,5 +832,25 @@
   "runtime_s": 10.6,
   "repeats": {
     "supports": 3
+  },
+  "plain": {
+    "why": "Our test used a small stand-in on real images: a simple digit sorter tuned by number-only settings, not AI agents. The outer loop helped most from a weak start, less as the start improved, and hurt from the best start, at every budget we tried.",
+    "parts": [
+      {
+        "says": "The extra outer loop gains less over just running the inner loop the more capable the starting improvement procedure is.",
+        "agrees": "yes",
+        "saw": "At every budget, the edge went down as the start got better, from the weakest starts to the best one. The weakest starts always had the largest edge."
+      },
+      {
+        "says": "For a well-tuned starting procedure, the outer loop does worse than spending the whole budget on the inner loop.",
+        "agrees": "yes",
+        "saw": "From the best start, the outer loop came out behind at every budget. The loss shrank as the budget grew, to a little more than one point at the largest budget."
+      },
+      {
+        "says": "For a weak starting procedure, the outer loop pays for itself.",
+        "agrees": "yes",
+        "saw": "From the weakest starts, the outer loop came out clearly ahead at every budget, by more than ten points of accuracy."
+      }
+    ]
   }
 }

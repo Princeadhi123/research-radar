@@ -393,5 +393,25 @@
   "runtime_s": 43.1,
   "repeats": {
     "partly": 4
+  },
+  "plain": {
+    "why": "In our test, a small stand-in system on real data, the improve-the-improver loop beat a fixed loop on the same budget when it started from a randomly chosen improver. When the improver was already well tuned, the extra loop made results a little worse, so the claim held only under one condition.",
+    "parts": [
+      {
+        "says": "Adding an outer loop that improves the improver gives better results than one long run with a fixed improver, on the same total budget.",
+        "agrees": "yes",
+        "saw": "From a random starting improver, the nested loops scored about 2 points higher, and we can be fairly sure the gap is real."
+      },
+      {
+        "says": "The outer loop also beats two separate tries with a fixed improver, which is the same setup without the improver ever changing.",
+        "agrees": "yes",
+        "saw": "From a random start, the nested loops scored about 6 points higher than two fixed tries, a clear gap."
+      },
+      {
+        "says": "The gain holds even when the starting improver was already well tuned.",
+        "agrees": "no",
+        "saw": "From a tuned start, the nested loops scored about 1 point lower than one long fixed run, a small but clear loss."
+      }
+    ]
   }
 }

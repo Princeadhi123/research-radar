@@ -270,5 +270,30 @@
   "runtime_s": 35.6,
   "repeats": {
     "partly": 3
+  },
+  "plain": {
+    "why": "In our test a simple word-matching program stood in for the reader. Putting the right sentence first won back all the lost success. But a trained guess at that sentence gave hardly any gain, so only part of the claim came out.",
+    "parts": [
+      {
+        "says": "For a reader who stops early, moving the sentence they care about to the top, without rewording, wins back most of what was lost.",
+        "agrees": "yes",
+        "saw": "With the right sentence first, the reader got back a little more than everything it had lost by stopping early."
+      },
+      {
+        "says": "Reading only the first part of each text costs the reader success.",
+        "agrees": "yes",
+        "saw": "Reading only the first 40% of the words meant the reader got about 22 fewer questions right out of every 100."
+      },
+      {
+        "says": "A real prediction of that sentence, moved to the top, helps the reader.",
+        "agrees": "no",
+        "saw": "A trained predictor found the right sentence a little under half the time, and we cannot be sure its picks helped at all. It mostly picked the opening sentence, which was already on top."
+      },
+      {
+        "says": "Moving a sentence to the top without a good prediction does not help.",
+        "agrees": "yes",
+        "saw": "Moving a random sentence or the last sentence to the top made the reader do somewhat worse than leaving the text alone."
+      }
+    ]
   }
 }

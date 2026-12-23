@@ -29,13 +29,19 @@ def _held_back(p: Paper) -> str:
     return p.signals.get("held_back") or max(w, key=lambda k: w[k] * (1 - p.scores[k]))
 
 
+def _why(result: dict | None) -> dict:
+    """Why a result got its verdict: in a sentence or two, and as "2 of 3 parts of the claim"."""
+    plain = (result or {}).get("plain")
+    return {"because": plain and plain["why"], "agree": plain and [sum(x["agrees"] == "yes" for x in plain["parts"]), len(plain["parts"])]}
+
+
 def _card(p: Paper) -> dict:
     a = p.analysis.body if p.analysis else None
     b = p.build.result if p.build and p.build.result else None
     return {"arxiv_id": p.arxiv_id, "title": p.title, "stream": p.stream, "place": p.selected, "score": p.score, "scores": p.scores,
             "signals": {k: p.signals.get(k, 0) for k in ("upvotes", "stars", "hn")}, "venue": p.signals.get("venue", ""), "links": p.links, "published": p.published,
             "headline": a and a["headline"], "verdict": b and b["verdict"], "chart": b and lead_chart(b["charts"]),
-            "build_status": p.build.status if p.build else "waiting"}
+            "build_status": p.build.status if p.build else "waiting"} | _why(b)
 
 
 def _gap_card(g: Gap) -> dict:

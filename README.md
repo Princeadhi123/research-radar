@@ -166,6 +166,9 @@ The live sandbox tests are skipped until Docker is running and the sandbox image
 - A rebuild's pass or fail rule is written before its result, and the site shows whatever came out, with the code.
 - One run can be a fluke. So every rebuild and pilot runs again with three other random starts, and with five more if the verdicts differ. The site shows
   the verdict that most runs reach, or "could not tell" if none does, and how often each came out. In week 51 this corrected one verdict (2612.29149).
+- Every result says in everyday words which parts of the claim came out and which did not. The model writes this from the program and its numbers, and then checks its own text
+  sentence by sentence. If the parts do not lead to the verdict, or a number is not in the result, the page shows the exact wording instead. In week 51 the second look changed
+  17 of 21 texts, and one of them had been plainly wrong. `python -m radar.cli explain` writes the explanation for results that have none.
 
 These checks catch most invented numbers, not all. We tried random ones on the six papers of week 51: a chart with three made-up values got through about
 1 time in 200, a single made-up number with one decimal about 1 time in 7, because the same digits stood somewhere else in the paper. And no check here

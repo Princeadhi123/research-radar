@@ -6,8 +6,10 @@
 from __future__ import annotations
 
 import json
+import logging
 import re
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 
 import httpx
 from pydantic import BaseModel, Field, ValidationError
@@ -16,7 +18,7 @@ from sqlalchemy.orm import joinedload
 
 from . import evidence, jury, prompts, queue, ranking, sandbox
 from .config import get_settings
-from .contracts import AnalysisBody, BuildResult, GapBody
+from .contracts import AnalysisBody, BuildResult, GapBody, Plain
 from .db import Analysis, Build, Gap, Paper, Search, session_scope
 from .llm.client import ModelUnavailable, ask, get_provider
 from .sources import everywhere
@@ -25,6 +27,7 @@ from .sources.fetch import get
 from .sources.fulltext import NotOpen, fetch_fulltext
 from .weeks import parse_week
 
+log = logging.getLogger("radar.pipeline")
 STREAMS = ("general", "education")
 GONE = 9999  # the rank of a paper that is no longer in the list
 KEEP = 25  # how many ranked candidates to store per stream
@@ -223,6 +226,55 @@ def do_build(payload: dict) -> None:
         with session_scope() as s:
             s.merge(Build(paper_id=p.id, status="done" if result else "failed", code=code, result=result or {}, log=log, author=getattr(model, "code_name", model.name)))
     maybe_start_gaps(p.week, p.stream)
+    explain_paper(p.id)
+
+
+def explained(result: dict, code: str, about: dict) -> dict:
+    """The result with its reason in everyday words. It is a result without them too, so an answer that never fits is left out and nothing else is lost."""
+    told = {k: result[k] for k in ("claim", "built", "verdict", "verdict_reason", "differences", "metrics")}
+    task = f"<about>{_data(about)}</about>\n<result>{_data(told)}</result>\n<script>\n{code.replace('</script>', '')}\n</script>"
+    write = lambda user: ask(get_provider(), Plain, prompts.EXPLAIN, user, code=True, check=lambda a: evidence.unfit(a, result) + evidence.hard_words(a))
+    try:
+        plain = write(task)
+        plain = write(f"{task}\n\n{prompts.SECOND_LOOK}\n<explanation>{_data(plain.model_dump())}</explanation>")  # nobody reads these before they are published
+    except ValueError as e:
+        log.warning("no explanation: %s", str(e)[:300])
+        return result
+    if wrong := evidence.unfit(plain, result):
+        log.warning("explanation left out: %s", "; ".join(wrong)[:300])
+        return result
+    return result | {"plain": plain.model_dump()}
+
+
+def explain_paper(pid: int) -> bool:
+    p = _paper(pid)
+    if not (p.build and p.build.result) or p.build.result.get("plain"):
+        return False
+    body = p.analysis.body if p.analysis else {}
+    result = explained(p.build.result, p.build.code, {"title": p.title} | {k: body[k] for k in ("headline", "summary", "glossary") if k in body})
+    with session_scope() as s:
+        s.get(Build, pid).result = result
+    return bool(result.get("plain"))
+
+
+def explain_pilot(gap_id: int) -> bool:
+    with session_scope() as s:
+        g = s.get(Gap, gap_id)
+    if not g.study or g.study["result"].get("plain"):
+        return False
+    result = explained(g.study["result"], g.study["code"], {k: g.body[k] for k in ("title", "question", "why_open")})
+    with session_scope() as s:
+        s.get(Gap, gap_id).study = g.study | {"result": result}
+    return bool(result.get("plain"))
+
+
+def explain_missing() -> tuple[int, int]:
+    """Explain every result that has no explanation yet. Returns how many got one, out of how many."""
+    with session_scope() as s:
+        todo = [(explain_paper, b.paper_id) for b in s.scalars(select(Build)) if b.result and not b.result.get("plain")]
+        todo += [(explain_pilot, g.id) for g in s.scalars(select(Gap)) if g.study and not g.study["result"].get("plain")]
+    with ThreadPoolExecutor(6) as pool:
+        return sum(pool.map(lambda x: x[0](x[1]), todo)), len(todo)
 
 
 def maybe_start_gaps(week: str, stream: str) -> bool:
@@ -351,6 +403,7 @@ def do_pilot(payload: dict) -> None:
         draft = write_draft(model, g.body, g.study["result"])
         with session_scope() as s:
             s.get(Gap, g.id).draft = draft
+    explain_pilot(g.id)
 
 
 HANDLERS = {"discover": do_discover, "analyse": do_analyse, "build": do_build, "gaps": do_gaps, "pilot": do_pilot}

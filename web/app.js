@@ -53,7 +53,7 @@ async function weekPage(name) {
         h('span', { class: `v-${p.verdict || 'none'}` }, pen(p.verdict || 'none')),
         h('span', { class: 'say' }, p.headline || p.title),
         h('span', { class: 'who' }, w.streams.find(x => x.id === p.stream).name),
-        h('span', { class: 'who' }, word(p)))))), built.length > 0 && key(built))),
+        h('span', { class: 'who' }, word(p), p.agree?.[1] > 1 && h('small', {}, `${p.agree[0]} of ${p.agree[1]} parts agree`)))))), built.length > 0 && key(built))),
     h('div', { class: 'wrap' },
       w.streams.map(st => h('section', { class: 'band' },
         h('h2', {}, st.name),
@@ -62,7 +62,7 @@ async function weekPage(name) {
           h('h3', {}, h('a', { href: link(p) }, p.headline || p.title)),
           p.headline && h('p', { class: 'paper' }, p.title),
           p.chart && chart(p.chart, { small: true }),
-          verdict(p.verdict, word(p))))))),
+          h('div', { class: 'outcome' }, verdict(p.verdict, word(p)), p.because && h('p', {}, p.because))))))),
       w.streams.some(st => st.earlier.length) && h('section', { class: 'band' }, h('h2', {}, 'Also rebuilt this week'),
         h('p', { class: 'sub' }, 'Picked at first, then overtaken when we searched more sources. The work on them was finished, so it stays.'),
         h('ul', { class: 'also' }, w.streams.flatMap(st => st.earlier).map(p => h('li', {}, h('a', { href: link(p) }, p.headline || p.title), verdict(p.verdict, word(p)))))),
@@ -101,11 +101,21 @@ function steadiness({ repeats = {} }) {
   const n = Object.values(repeats).reduce((a, b) => a + b, 0), all = Object.entries(repeats).sort((a, b) => b[1] - a[1]);
   const name = v => v === 'failed' ? 'broke down' : `said \u201c${VERDICT[v][0].toLowerCase()}\u201d`;
   return n > 1 && h('p', {}, h('strong', {}, 'Is it luck? '), `We ran it ${n} times to see how much chance matters. `,
-    all.length === 1 ? 'Every run gave this verdict.' : `${all.map(([v, k]) => `${k} ${name(v)}`).join(', ')}.`);
+    all.length === 1 ? 'Every run gave this result.' : `${all.map(([v, k]) => `${k} ${name(v)}`).join(', ')}.`);
+}
+
+/* The claim part by part, for readers without statistics. The exact wording and the numbers stay one click away. */
+const PART = { yes: ['supports', 'Agrees'], no: ['contradicts', 'Does not agree'], unclear: ['inconclusive', 'Unclear'] };
+function ruling(r) {
+  const exact = [h('p', {}, h('strong', {}, 'Claim tested: '), r.claim), h('p', {}, r.verdict_reason)], p = r.plain;
+  return h('div', { class: 'ruling squared' }, verdict(r.verdict), h('p', {}, p ? p.why : VERDICT[r.verdict][2]),
+    p && h('table', { class: 'parts' }, h('thead', {}, h('tr', {}, h('th', {}, 'The claim says'), h('th', {}, 'Our test showed'), h('th', {}, 'Result'))),
+      h('tbody', {}, p.parts.map(x => h('tr', {}, h('td', {}, x.says), h('td', {}, x.saw), h('td', {}, verdict(PART[x.agrees][0], PART[x.agrees][1])))))),
+    steadiness(r), p ? h('details', {}, h('summary', {}, 'For experts: the exact claim and the numbers'), exact) : exact);
 }
 
 function experiment(r, code, file) {
-  return [h('div', { class: 'ruling squared' }, verdict(r.verdict), h('p', {}, VERDICT[r.verdict][2]), h('p', {}, h('strong', {}, 'Claim tested: '), r.claim), h('p', {}, r.verdict_reason), steadiness(r)),
+  return [ruling(r),
     h('p', {}, r.built), r.charts.map(c => chart(c)), metricTable(r),
     h('h3', {}, 'How this differs from the real thing'), h('ul', {}, r.differences.map(d => h('li', {}, d))),
     h('details', {}, h('summary', {}, `See the code (${code.split('\n').length} lines, ran in ${fmt(r.runtime_s)} s)`),

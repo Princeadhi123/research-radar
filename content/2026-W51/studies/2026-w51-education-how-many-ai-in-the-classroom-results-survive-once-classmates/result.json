@@ -440,5 +440,15 @@
   }
  ],
  "seed": 20261223,
- "runtime_s": 0.4
+ "runtime_s": 0.4,
+  "plain": {
+    "why": "Our test, which re-read numbers printed in published papers, needed at least five clear results from studies with only one or two classes per group. It found just three. All three lost their certainty, which leans the claimed way, but three is too few to tell.",
+    "parts": [
+      {
+        "says": "Once classmates are allowed to be somewhat alike, at the claim's level of 0.10, more than half of the clear results from one- or two-class studies no longer show a sure difference.",
+        "agrees": "unclear",
+        "saw": "Only three such results turned up, too few for our rule. In all of them we could no longer be sure of a difference, but with so few the true share could be anywhere from a little under a third to all."
+      }
+    ]
+  }
 }

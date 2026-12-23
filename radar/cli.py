@@ -62,6 +62,7 @@ def main(argv: list[str] | None = None) -> int:
     w = sub.add_parser("work", help="run workers")
     w.add_argument("--workers", type=int, default=4)
     w.add_argument("--kinds", default="", help="comma separated: discover,analyse,build,gaps,pilot")
+    sub.add_parser("explain", help="write the reason in everyday words for results that have none")
     sub.add_parser("schedule", help="queue the new week every week at RADAR_SCHEDULE_UTC")
     e = sub.add_parser("export", help="write the site as static files")
     e.add_argument("--out", default=str(ROOT / "dist"))
@@ -142,6 +143,10 @@ def main(argv: list[str] | None = None) -> int:
         from .worker import release_ready, work
         release_ready()
         work(a.workers, [k for k in a.kinds.split(",") if k] or None)
+    elif a.cmd == "explain":
+        from .pipeline import explain_missing
+        print("{} of {} results explained".format(*explain_missing()))
+        _used()
     elif a.cmd == "schedule":
         import time
         from .pipeline import start_week

@@ -100,9 +100,22 @@ class BuildResult(Strict):
     runtime_s: float
 
 
+class Part(Strict):
+    says: str = Field(max_length=180, description="One part of the claim, as a full sentence")
+    agrees: Literal["yes", "no", "unclear"]
+    saw: str = Field(max_length=220, description="What our test showed for this part, as a full sentence")
+
+
+class Plain(Strict):
+    """A result in everyday words: why it got its verdict, and how each part of the claim came out."""
+    why: str = Field(max_length=300)
+    parts: list[Part] = Field(min_length=1, max_length=4)
+
+
 class CheckedResult(BuildResult):
-    """What gets published: a result, and how often each verdict came out when the script ran with different random starts."""
+    """What gets published: a result, how often each verdict came out when the script ran with different random starts, and the reason in everyday words."""
     repeats: dict[Literal["supports", "partly", "contradicts", "inconclusive", "failed"], int] = Field(default_factory=dict)
+    plain: Plain | None = None
 
 
 class Evidence(Strict):

@@ -5,7 +5,7 @@ import json
 import re
 from typing import Iterator
 
-from .contracts import AnalysisBody
+from .contracts import AnalysisBody, Plain
 
 _NUMBER = re.compile(r"(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?|\.\d+)(?:\s?(k|thousand|m|million|bn|b|billion)\b)?", re.I)
 _COMMA = re.compile(r"(?<![\d.,])\d+,\d+(?![\d,]|\.\d)")
@@ -41,6 +41,12 @@ def _walk(x) -> Iterator[float]:
     elif isinstance(x, (dict, list)):
         for v in x.values() if isinstance(x, dict) else x:
             yield from _walk(v)
+
+
+def _backed(tok: str, known: set[float]) -> bool:
+    """Is this number, or a longer one that rounds to it, among the known ones? 0.42 and 42% are the same number."""
+    half = 0.5 * 10 ** -len(tok.partition(".")[2]) * 1.000001
+    return any(abs(k * f - float(tok)) <= half for k in known for f in (1, 100, 0.01))
 
 
 def _missing(values: list[float], known: set[float]) -> list[str]:
@@ -100,7 +106,36 @@ def loose(draft: str, *sources: dict) -> list[str]:
         if line.startswith("#"):
             continue
         for tok in re.findall(r"(?<![\w.])\d+\.\d+(?!\.?\d)", re.sub(r"https?://\S+|\b\d{4}\.\d{4,5}\b", " ", line)):
-            half = 0.5 * 10 ** -len(tok.split(".")[1]) * 1.000001
-            if tok not in out and not any(abs(k * f - float(tok)) <= half for k in known for f in (1, 100, 0.01)):
+            if tok not in out and not _backed(tok, known):
                 out.append(tok)
     return out
+
+
+_FITS = {"supports": (lambda ends: ends[0] == "yes" and "no" not in ends, "the first part has to be `yes` and none may be `no`"),
+         "partly": (lambda ends: "yes" in ends and set(ends) != {"yes"}, "at least one part has to be `yes` and at least one `no` or `unclear`"),
+         "contradicts": (lambda ends: ends[0] == "no", "the first part, the main one, has to be `no`"),
+         "inconclusive": (lambda ends: ends[0] == "unclear", "the first part, the main one, has to be `unclear`")}
+_EXPERTS_ONLY = re.compile("|".join((
+    r"[=<>\u2264\u2265\u00b1~_]", r"\b(?!AIs?\b)[A-Z]{2,}s?\b", r"\b[A-Za-z]+\d+\w*",  # symbols, SD, bf16
+    r"(?<![\w'\u2019])(?![aAI]\b)[A-Za-z](?![\w'\u2019-])",  # a letter on its own, like the d of an effect size
+    r"(?i:\b(?:intervals?|effect sizes?|p-values?|standard deviations?|statistical\w*|significan\w+|correlat\w+|meta-analy\w+|percentiles?|pooled|holdout|stochastic)\b)")))
+
+
+def _sentences(plain: Plain) -> list[str]:
+    return [plain.why, *(x for p in plain.parts for x in (p.says, p.saw))]
+
+
+def unfit(plain: Plain, result: dict) -> list[str]:
+    """Complaints about an explanation whose parts do not lead to its verdict, or that has numbers the result does not have."""
+    fits, rule = _FITS[result["verdict"]]
+    out = [] if fits([p.agrees for p in plain.parts]) else [f"the verdict is `{result['verdict']}`, so {rule}"]
+    known = {10.0, 100.0, *_walk({k: v for k, v in result.items() if k != "plain"})}  # "4 in 10" and "58 of 100" are plain words
+    for text in _sentences(plain):
+        if gone := [n for n in re.findall(r"(?<![\w.])\d+(?:\.\d+)?(?!\.?\d)", text.replace(",", "")) if len(n) > 1 and not _backed(n, known)]:
+            out.append(f"these numbers are not in the result: {', '.join(gone)}, in {text!r}")
+    return out
+
+
+def hard_words(plain: Plain) -> list[str]:
+    """Words only experts know. Worth asking again for, but no reason to leave an explanation out: some are names."""
+    return [f"say {', '.join(dict.fromkeys(hard))} in everyday words, in {text!r}" for text in _sentences(plain) if (hard := _EXPERTS_ONLY.findall(text))]

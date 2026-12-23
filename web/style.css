@@ -66,7 +66,7 @@ button:hover { border-color: var(--pen); }
 .marks li:last-child { border-bottom: 1px solid var(--line); }
 .marks a { display: grid; grid-template-columns: 2.4rem minmax(0, 1fr) 11rem 9.5rem; gap: 1rem; align-items: center; padding: .6rem .3rem; color: inherit; text-decoration: none; }
 .marks a:hover { background: var(--wash); }
-.marks .who { font: .92rem var(--ui); color: var(--soft); }
+.marks .who { font: .92rem var(--ui); color: var(--soft); } .marks small { display: block; font-size: .84rem; }
 .marks .say { font: 600 1.08rem/1.3 var(--head); }
 
 .key { margin-top: 1.4rem; background: var(--sheet); box-shadow: 0 0 0 .35rem var(--sheet); width: fit-content; font: .95rem/1.5 var(--ui); color: var(--soft); }
@@ -95,7 +95,8 @@ td small { display: block; color: var(--soft); }
 /* Cards side by side share their rows, so titles, charts and verdicts line up whatever their length. */
 .trio > .entry { display: grid; grid-row: span 6; grid-template-rows: subgrid; row-gap: 0; padding-bottom: 2.4rem; }
 .trio .chart { display: grid; grid-row: 3 / span 3; grid-template-rows: subgrid; }
-.trio .verdict { grid-row: 6; }
+.trio .outcome { grid-row: 6; }
+.outcome p { font: .95rem/1.5 var(--ui); margin: .35rem 0 0; }
 .entry h3 { margin-bottom: .5rem; }
 .entry h3 a { color: inherit; text-decoration: none; }
 .entry h3 a:hover { text-decoration: underline; }
@@ -164,6 +165,9 @@ ol.steps strong { font-family: var(--head); font-size: 1.08rem; display: block; 
 .ruling p { margin: .6rem 0 0; background: var(--sheet); width: fit-content; }
 .ruling .verdict { font-size: 1.2rem; background: var(--sheet); }
 .ruling .verdict .mark { width: 2rem; height: 2rem; }
+.ruling .parts { background: var(--sheet); margin: 1.1rem 0 .4rem; } .parts td { vertical-align: top; } .parts td:last-child { width: 10.5rem; }
+.parts .verdict { font-size: .95rem; background: none; } .parts .verdict .mark { width: 1.35rem; height: 1.35rem; }
+.ruling details { margin-top: 1rem; }
 pre { overflow: auto; max-height: 30rem; background: var(--wash); padding: 1rem; font: .84rem/1.55 "Cascadia Code", Consolas, "SF Mono", monospace; border-radius: 4px; tab-size: 4; }
 .bar { display: flex; gap: .6rem; margin: .8rem 0; font-family: var(--ui); font-size: .92rem; flex-wrap: wrap; }
 .draft { border: 1px solid var(--line); padding: clamp(1.1rem, 3vw, 2.4rem); background: var(--sheet); }
@@ -179,6 +183,8 @@ footer { margin-top: 4.5rem; border-top: 1px solid var(--line); padding: 1.4rem 
   .tools span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .marks a { grid-template-columns: 2.2rem minmax(0, 1fr); gap: .1rem .8rem; } .marks a > :first-child { grid-row: span 3; align-self: start; } .marks a > :nth-child(n+3) { grid-column: 2; }
   .gap { grid-template-columns: minmax(0, 1fr); }
+  .parts, .parts tbody, .parts tr, .parts td { display: block; } .parts thead { display: none; } .parts tr { padding: .8rem 0; border-top: 1px solid var(--line); }
+  .parts td, .parts td:last-child { width: auto; padding: 0 0 .35rem; border: 0; } .parts td:first-child { font-weight: 600; } .parts td:nth-child(2)::before { content: "Our test: "; color: var(--soft); }
 }
 @media print { .top, .bar, .chart details { display: none; } body { font-size: 11pt; } }
 

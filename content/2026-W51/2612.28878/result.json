@@ -352,5 +352,20 @@
   "runtime_s": 31.6,
   "repeats": {
     "partly": 4
+  },
+  "plain": {
+    "why": "In our test, which used tiny networks and simulated pupils, the solving score misled when networks differed in how much they had practised solving. It was a good guide when they differed in size. So the claim held under only one of the two conditions.",
+    "parts": [
+      {
+        "says": "Among models that differ in how much solving practice they had, the better solver is not reliably the better at naming a pupil's mistake.",
+        "agrees": "yes",
+        "saw": "The better solver was also the better diagnoser in only about one pair in seven. The most practised networks named mistakes worse than ones with no practice at all."
+      },
+      {
+        "says": "Among models that differ in size, the better solver is not reliably the better at naming a pupil's mistake.",
+        "agrees": "no",
+        "saw": "Here the better solver was also the better diagnoser in every pair, so the solving score was a good guide."
+      }
+    ]
   }
 }

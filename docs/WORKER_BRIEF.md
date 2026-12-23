@@ -29,6 +29,9 @@ Rebuild the paper's central claim at a size that runs on one CPU.
   Then add the counts of all runs to `result.json` by hand, for example `"repeats": {"partly": 8, "supports": 2}`. The page shows them.
 - The first chart in `charts` is the one on the week page. It shows the main result, not the set-up, in at most 8 rows.
 - Readable code with short comments: a student should be able to follow it.
+- You need not write `plain`, the reason in everyday words that the page shows first. After the import, `python -m radar.cli explain` writes it for
+  every result that has none. If you do write it: `why` in one or two sentences, and one to four `parts` of the claim, each with `says`, `agrees`
+  (`yes`, `no` or `unclear`) and `saw`, the main part first. The parts have to lead to the verdict, without symbols or names of measures.
 
 ## 3. `gaps.json` (a list with exactly 2 GapBody items)
 Questions this paper leaves open that a small team could turn into a publishable study.
