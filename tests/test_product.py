@@ -287,6 +287,8 @@ def test_a_verdict_has_to_survive_other_random_starts(monkeypatch, verdicts, run
 def test_every_result_says_in_plain_words_why_it_got_its_verdict(web, week):
     st, asked = web.get("/data/2026-W51/week.json").json()["streams"][0], len(week.asked)
     assert all(p["because"] == "This is why." and p["agree"] == [2, 2] for p in st["papers"])
+    assert st["gaps"][0]["piloted"] and all(g["because"] == ("This is why." if g["piloted"] else None) for g in st["gaps"])
+    assert all([p["headline"] for p in g["from"]] == [ANALYSIS["headline"]] for g in st["gaps"])       # and every gap says which paper it came from
     paper = web.get(f"/data/2026-W51/papers/{st['papers'][0]['arxiv_id']}.json").json()["build"]["result"]
     pilot = web.get(f"/data/2026-W51/gaps/{st['gaps'][0]['slug']}.json").json()["study"]["result"]
     assert paper["plain"] == pilot["plain"] == conftest.plain()
@@ -394,6 +396,8 @@ def test_gaps_of_papers_that_lost_their_place_are_not_tried(db):
     pipeline.do_gaps({"week": "2026-W51", "stream": "general"})
     with session_scope() as s:
         assert [s.get(Gap, j.payload["gap_id"]).slug for j in s.query(pipeline.queue.Job)] == ["Of the pick"]
+    from radar import views
+    assert [g["slug"] for g in views.week("2026-W51")["streams"][0]["gaps"]] == ["Of the pick"]      # nor listed
 
 
 @pytest.fixture

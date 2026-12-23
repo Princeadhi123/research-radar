@@ -44,11 +44,13 @@ def _card(p: Paper) -> dict:
             "build_status": p.build.status if p.build else "waiting"} | _why(b)
 
 
-def _gap_card(g: Gap) -> dict:
-    b = g.body
+def _gap_card(g: Gap, papers: list[Paper] = ()) -> dict:
+    """`papers` are those of its week: the ones it came from are named, so that a list of gaps can say where each started."""
+    b, ids = g.body, {e["arxiv_id"] for e in g.body["evidence"]}
     return {"slug": g.slug, "stream": g.stream, "title": b["title"], "question": b["question"], "novelty": b["novelty"],
-            "feasibility": b["feasibility"], "impact": b["impact"], "piloted": bool(g.study), "drafted": bool(g.draft),
-            "verdict": g.study["result"]["verdict"] if g.study else None}
+            "feasibility": b["feasibility"], "impact": b["impact"],
+            "from": [{"arxiv_id": p.arxiv_id, "headline": p.analysis.body["headline"]} for p in papers if p.arxiv_id in ids and p.analysis], "piloted": bool(g.study), "drafted": bool(g.draft),
+            "verdict": g.study["result"]["verdict"] if g.study else None} | _why(g.study["result"] if g.study else None)
 
 
 def index() -> dict:
@@ -66,6 +68,8 @@ def week(name: str) -> dict | None:
         searches = {x.stream: x for x in s.scalars(select(Search).where(Search.week == name))}
     if not papers:
         return None
+    top = {p.arxiv_id for p in papers if p.selected}
+    gaps = [g for g in gaps if top & {e["arxiv_id"] for e in g.body["evidence"]}]      # a paper that lost its place takes its questions with it; they stay stored
     gaps.sort(key=lambda g: (not g.study, -(g.body["novelty"] + g.body["feasibility"] + g.body["impact"]), g.slug))
     out = []
     for stream in STREAMS:
@@ -76,7 +80,7 @@ def week(name: str) -> dict | None:
                     "earlier": [_card(p) for p in mine if not p.selected and p.analysis],
                     "passed": [{"arxiv_id": p.arxiv_id, "title": p.title, "score": p.score, "held_back": _held_back(p), "venue": p.signals.get("venue", ""),
                                 "url": p.links.get("abs")} for p in mine if not p.selected and not p.analysis and p.rank < GONE][:12],
-                    "gaps": [_gap_card(g) for g in gaps if g.stream == stream]})
+                    "gaps": [_gap_card(g, papers) for g in gaps if g.stream == stream]})
     return {"week": name, "from": start.isoformat(), "to": end.isoformat(), "streams": out}
 
 
@@ -86,7 +90,7 @@ def paper(week_name: str, arxiv_id: str) -> dict | None:
                      .where(Paper.week == week_name, Paper.arxiv_id == arxiv_id))
         if p is None or not (p.selected or p.analysis):
             return None
-        gaps = [g for g in s.scalars(select(Gap).where(Gap.week == week_name)) if any(e["arxiv_id"] == arxiv_id for e in g.body["evidence"])]
+        gaps = [g for g in s.scalars(select(Gap).where(Gap.week == week_name)) if p.selected and any(e["arxiv_id"] == arxiv_id for e in g.body["evidence"])]
     return _card(p) | {"week": p.week, "stream_name": STREAM_NAMES[p.stream], "weights": _weights(p), "why": p.signals.get("why", ""), "places": p.signals.get("places", []), "authors": p.authors,
                        "analysis": p.analysis and p.analysis.body, "analysis_by": p.analysis and p.analysis.author,
                        "build": p.build and {"status": p.build.status, "code": p.build.code, "result": p.build.result or None, "by": p.build.author},

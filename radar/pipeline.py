@@ -121,8 +121,9 @@ def choose(week: str, stream: str, again: bool = False) -> list[int]:
         model, ranked = None, _readable_first(ranking.score_all(papers, stream), top_n)
     else:
         with session_scope() as s:  # what did well in an earlier pick of this week gets read again
-            seen = {p.arxiv_id for p in s.scalars(select(Paper).where(Paper.week == week, Paper.stream == stream)) if p.rank <= KEEP or p.signals.get("places")}
-        ranked = jury.pick(papers, stream, model, lambda p: fetch_fulltext(p["arxiv_id"], p["links"], p["title"]), top_n, seen)
+            old = list(s.scalars(select(Paper).where(Paper.week == week, Paper.stream == stream)))
+            seen, holders = {p.arxiv_id for p in old if p.rank <= KEEP or p.signals.get("places")}, {p.arxiv_id for p in old if p.selected}
+        ranked = jury.pick(papers, stream, model, lambda p: fetch_fulltext(p["arxiv_id"], p["links"], p["title"]), top_n, seen, holders)
     with session_scope() as s:
         s.merge(Search(week=week, stream=stream, papers=len(papers), sources=sources, jury=model.name if model else ""))
     return save_candidates(week, stream, ranked, top_n, again)

@@ -26,7 +26,7 @@ One of them, 2612.11568, also needs pandas, safetensors, tokenizers and a copy o
 ## Connect Snowflake
 
 Snowflake Cortex is the model that picks, reads, writes code and finds gaps when the pipeline runs by itself. Its use is billed to that Snowflake account;
-`run` and `repick` end with the number of tokens they used. Picking the papers of one week takes an estimated 1.3 million input tokens.
+`run` and `repick` end with the number of tokens they used. Picking the papers of one week took 2.3 million input tokens when it was measured (week 51 of 2026, 9,137 papers).
 
 1. Copy `.env.example` to `.env`.
 2. Fill in `SNOWFLAKE_ACCOUNT_URL` and `SNOWFLAKE_TOKEN`. The comments in the file say where to find both. If another project on this computer already has
@@ -58,7 +58,7 @@ this computer instead, which counts against your Claude plan.
 | By hand or by agent | A person or a Claude session that follows [docs/WORKER_BRIEF.md](docs/WORKER_BRIEF.md). Slower and deeper | `python -m radar.cli discover`, then fill `content/<week>/`, then `python -m radar.cli import <week> --author "..."` |
 
 Week 51 of 2026 has both. Its first six papers were done by Claude sessions. When all sources were searched, five new papers took over places and were done
-automatically on Snowflake; the five that lost theirs stay on the site under "Also rebuilt this week". Both ways go through the same checks in `radar/contracts.py`.
+automatically on Snowflake; the five that lost theirs stay on the site under "Five more papers we rebuilt this week". Both ways go through the same checks in `radar/contracts.py`.
 
 ## Every week
 
@@ -87,7 +87,7 @@ Every source below is asked for the papers of the week. Copies of one paper are 
 | OpenAIRE, DataCite | University archives across Europe; reports, theses and preprints of institutes |
 | ACL Anthology | Conferences on language technology |
 | Hugging Face, Hacker News | What people vote for and discuss |
-| OpenAlex | A very wide index. Without a key its free daily allowance is shared with your whole network and is often used up. A free key of your own in `OPENALEX_API_KEY` fixes that |
+| OpenAlex | A very wide index, half of it papers no other source here has. We list its papers by subject to the last page. Without a key each internet address may read 1,000 pages a day, and a week takes about 350. A server has its own address; on a university network everybody shares one, so there it can run out. A free key in `OPENALEX_API_KEY` gives ten times as much |
 
 Not included: Semantic Scholar (needs a key they hand out on request), CORE (cannot search by date), DBLP (blocks programs), OpenReview (its lists are closed to programs without an account), Google Scholar, Scopus and Web of Science (no free way
 in for programs), and the lab blogs (their papers are on arXiv). A source that is down is left out for that week, and the site says so.
@@ -103,7 +103,7 @@ A jury model picks in three rounds (`radar/jury.py`):
 Votes and journal names are shown to the jury but earn no points, so a paper that nobody has noticed can win. Papers behind a paywall can be listed but not picked,
 because nobody here can check them. The site shows what the jury said about each pick and what held the runners-up back. It is one model's judgement, not a fact.
 
-`python -m radar.cli repick --week 2026-W51` searches and picks again. Papers that lose their place keep their page.
+`python -m radar.cli repick --week 2026-W51` searches and picks again. The papers that hold the places defend them in the final. Those that lose keep their page, but the questions they left open are no longer listed.
 
 ## Publish the site
 

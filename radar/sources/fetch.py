@@ -14,7 +14,7 @@ from ..db import session_scope
 
 HEADERS = {"User-Agent": "research-radar/0.1"}
 RETRY = {429, 500, 502, 503, 504}
-PAUSE = {"export.arxiv.org": 3.0, "arxiv.org": 1.0, "api.crossref.org": 1.5}  # seconds between requests; arXiv asks for three on its API
+PAUSE = {"export.arxiv.org": 3.0, "arxiv.org": 1.0, "api.crossref.org": 1.5, "api.openalex.org": 0.2}  # seconds between requests; arXiv asks for three on its API
 # Books the next free slot in one statement. A slot more than an hour ahead can only come from a wrong clock, so it is ignored.
 BOOK = text("""INSERT INTO turns (host, free_at) VALUES (:host, :now + :pause)
 ON CONFLICT (host) DO UPDATE SET free_at = CASE WHEN turns.free_at > :now AND turns.free_at < :now + 3600 THEN turns.free_at ELSE :now END + :pause

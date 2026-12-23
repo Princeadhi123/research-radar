@@ -39,21 +39,26 @@ const tally = papers => list(found(papers).map(v => `${papers.filter(p => p.verd
 const key = papers => h('div', { class: 'key', style: `--i:${papers.length}` }, h('dl', {}, found(papers).map(v => h('div', {}, h('dt', {}, verdict(v)), h('dd', {}, VERDICT[v][2])))),
   h('p', {}, 'Open a paper to see what we tested and why it got its result.'));
 
+/* How much of a claim held, next to every verdict. A list whose papers have no card of their own also says why. */
+const share = x => x.agree?.[1] > 1 && h('small', {}, `${x.agree[0]} of ${x.agree[1]} parts agree`);
+const marks = (papers, week, names, why) => h('ul', { class: why ? 'marks told' : 'marks' }, papers.map((p, i) => h('li', { style: `--i:${i}` }, h('a', { href: `#/${week}/paper/${p.arxiv_id}` },
+  h('span', { class: `v-${p.verdict || 'none'}` }, pen(p.verdict || 'none')),
+  h('span', { class: 'say' }, p.headline || p.title, why && p.because && h('small', {}, p.because)),
+  h('span', { class: 'who' }, names[p.stream]),
+  h('span', { class: 'who' }, word(p), share(p))))));
+
 async function weekPage(name) {
   const w = await load(`${name}/week.json`);
-  const papers = w.streams.flatMap(x => x.papers), built = papers.filter(p => p.verdict);
+  const papers = w.streams.flatMap(x => x.papers), built = papers.filter(p => p.verdict), extra = w.streams.flatMap(x => x.earlier);
+  const names = Object.fromEntries(w.streams.map(x => [x.id, x.name]));
   const link = p => `#/${name}/paper/${p.arxiv_id}`;
   const title = built.length ? `We rebuilt ${built.length === papers.length ? 'this week\u2019s' : `${built.length} of this week\u2019s`} ${papers.length} top AI papers.` : `This week\u2019s ${papers.length} top AI papers`;
-  const waiting = papers.some(p => !p.headline);
+  const waiting = papers.some(p => !p.headline), more = extra.filter(p => p.verdict).length;
   show(`Week ${name.slice(6)}`,
     h('div', { class: 'sheet squared' }, h('div', { class: 'wrap' },
       h('h1', {}, title),
-      h('p', { class: 'lede' }, built.length ? `We tested their main claims with small programs of our own: ${tally(papers)}. Week of ${span(w)}.` : `Week of ${span(w)}.`, waiting ? ' Some papers are still being read.' : ''),
-      h('ul', { class: 'marks' }, papers.map((p, i) => h('li', { style: `--i:${i}` }, h('a', { href: link(p) },
-        h('span', { class: `v-${p.verdict || 'none'}` }, pen(p.verdict || 'none')),
-        h('span', { class: 'say' }, p.headline || p.title),
-        h('span', { class: 'who' }, w.streams.find(x => x.id === p.stream).name),
-        h('span', { class: 'who' }, word(p), p.agree?.[1] > 1 && h('small', {}, `${p.agree[0]} of ${p.agree[1]} parts agree`)))))), built.length > 0 && key(built))),
+      h('p', { class: 'lede' }, built.length ? `We tested their main claims with small programs of our own: ${tally(papers)}. ${more ? `We also tested ${count(more, 'more paper').toLowerCase()}, shown further down. ` : ''}Week of ${span(w)}.` : `Week of ${span(w)}.`, waiting ? ' Some papers are still being read.' : ''),
+      marks(papers, name, names), built.length > 0 && key(built))),
     h('div', { class: 'wrap' },
       w.streams.map(st => h('section', { class: 'band' },
         h('h2', {}, st.name),
@@ -63,10 +68,10 @@ async function weekPage(name) {
           p.headline && h('p', { class: 'paper' }, p.title),
           p.chart && chart(p.chart, { small: true }),
           h('div', { class: 'outcome' }, verdict(p.verdict, word(p)), p.because && h('p', {}, p.because))))))),
-      w.streams.some(st => st.earlier.length) && h('section', { class: 'band' }, h('h2', {}, 'Also rebuilt this week'),
-        h('p', { class: 'sub' }, 'Picked at first, then overtaken when we searched more sources. The work on them was finished, so it stays.'),
-        h('ul', { class: 'also' }, w.streams.flatMap(st => st.earlier).map(p => h('li', {}, h('a', { href: link(p) }, p.headline || p.title), verdict(p.verdict, word(p)))))),
-      gapBand(w, 'Questions nobody has answered yet', 'Gaps these papers leave open that a small team could publish on. The ones we tried first come first.'),
+      extra.length > 0 && h('section', { class: 'band' }, h('h2', {}, `${count(extra.length, 'more paper')} we ${more === extra.length ? 'rebuilt' : 'read'} this week`),
+        h('p', { class: 'sub' }, `Picked first, until we searched more sources and found stronger papers. The work was finished, so it stays here. The count at the top of the page is only for the ${papers.length} top papers.`),
+        marks(extra, name, names, true)),
+      gapBand(w, `Questions the top ${papers.length} papers leave open`, 'Ideas for your own research. Each one starts from something one of these papers did not test, or that our rebuild of it could not settle. We then looked for studies that already answer it. Such a search can miss some, so look once more before you start.'),
       h('section', { class: 'band' }, h('h2', {}, 'Passed over this week'),
         h('p', { class: 'sub' }, 'High in the ranking but not picked, and what held each one back. The score comes from the abstract. The order at the top comes from comparing full texts, so the two can differ.'),
         w.streams.map(st => h('details', {}, h('summary', {}, `${st.name}: next ${st.passed.length}`), h('div', { class: 'scroll' }, h('table', {},
@@ -82,9 +87,13 @@ async function weekPage(name) {
 function gapBand(w, title, sub) {
   const gaps = w.streams.flatMap(st => st.gaps.map(g => ({ ...g, name: st.name }))).sort((a, b) => (b.piloted - a.piloted) || (b.novelty + b.feasibility + b.impact - a.novelty - a.feasibility - a.impact));
   if (!gaps.length) return null;
-  return h('section', { class: 'band' }, h('h2', {}, title), h('p', { class: 'sub' }, sub), gaps.map(g => h('article', { class: 'gap' },
+  const ready = gaps.filter(g => g.piloted && g.drafted).length, rest = gaps.length - ready;
+  const state = [ready && `${count(ready, 'question')} ${ready > 1 ? 'are' : 'is'} ready to start, with a small first test (the pilot), its code and a paper draft.`, rest && `${ready ? `The other ${rest > 1 ? rest : 'one'}` : count(rest, 'question')} ${rest > 1 ? 'have' : 'has'} a study plan, but we have not tried ${rest > 1 ? 'them' : 'it'} yet.`];
+  return h('section', { class: 'band' }, h('h2', {}, title), h('p', { class: 'sub' }, sub), h('p', { class: 'ready' }, state.filter(Boolean).join(' ')), gaps.map(g => h('article', { class: 'gap' },
     h('div', {}, h('h3', {}, h('a', { href: `#/${w.week}/gap/${g.slug}` }, g.title)), h('p', {}, g.question),
-      h('div', { class: 'state' }, h('span', {}, g.name), g.piloted ? verdict(g.verdict, `Pilot: ${VERDICT[g.verdict][0].toLowerCase()}`) : h('span', { class: 'v-none' }, 'Pilot not run yet'), g.drafted && h('span', {}, 'Paper draft ready'))),
+      g.from?.length > 0 && h('p', { class: 'from' }, 'Comes from: ', g.from.map(p => h('a', { href: `#/${w.week}/paper/${p.arxiv_id}` }, p.headline))),
+      h('div', { class: 'state' }, h('span', {}, g.name), g.piloted ? verdict(g.verdict, `Pilot: ${VERDICT[g.verdict][0].toLowerCase()}`) : h('span', { class: 'v-none' }, 'Study plan only, not tried yet'), share(g), g.drafted && h('span', {}, 'Code and paper draft ready')),
+      g.because && h('p', { class: 'told' }, g.because)),
     ratings(g))));
 }
 const ratings = g => h('dl', { class: 'dots' }, ['novelty', 'feasibility', 'impact'].flatMap(k => [h('dt', {}, k[0].toUpperCase() + k.slice(1)),
@@ -188,8 +197,8 @@ async function gapPage(week, slug) {
     h('header', {}, h('p', { class: 'crumb' }, h('a', { href: `#/${week}` }, `Week ${week.slice(6)}`), `, a gap in ${g.stream_name}`), h('h1', {}, b.title), h('p', { class: 'title' }, b.question)),
     h('div', { class: 'body' },
       h('section', { class: 'lead' }, h('p', {}, b.why_open)),
+      h('section', {}, h('h2', {}, 'Where this question comes from'), h('p', {}, 'What the paper itself says, or what our rebuild of it showed:'), h('ul', {}, b.evidence.map(e => h('li', {}, e.on_site ? h('a', { href: `#/${week}/paper/${e.arxiv_id}` }, e.title) : out(e.url, e.title), `: ${e.says}`)))),
       g.study && h('section', {}, h('h2', {}, 'What our first pilot found'), experiment(g.study.result, g.study.code, `pilot-${slug.slice(9, 40)}.py`)),
-      h('section', {}, h('h2', {}, 'What shows the gap'), h('ul', {}, b.evidence.map(e => h('li', {}, e.on_site ? h('a', { href: `#/${week}/paper/${e.arxiv_id}` }, e.title) : out(e.url, e.title), `: ${e.says}`)))),
       h('section', {}, h('h2', {}, 'The study to run'), h('h3', {}, 'Predictions'), h('ul', {}, b.hypotheses.map(t => h('li', {}, t))), h('h3', {}, 'Steps'), h('ol', { class: 'steps' }, b.design.map(x => h('li', {}, h('div', {}, h('strong', {}, x.title), x.detail)))),
         h('h3', {}, 'What it would add'), h('p', {}, b.contribution)),
       h('section', {}, h('h2', {}, 'Closest existing work'), b.closest_work.length ? h('ul', {}, b.closest_work.map(c => h('li', {}, out(c.url, c.title), `: ${c.difference}`))) : h('p', {}, 'Our search found nothing close. That is a reason to search harder, not proof that nothing exists.')),
@@ -201,7 +210,7 @@ async function gapPage(week, slug) {
 
 async function gapsPage(weeks) {
   const all = await Promise.all(weeks.slice(0, 12).map(w => load(`${w.week}/week.json`)));
-  show('Gaps to publish', h('div', { class: 'wrap' }, h('section', { class: 'band' }, h('h1', {}, 'Gaps to publish'), h('p', { class: 'lede' }, 'Open questions from recent weeks, with a study design for each. Where a pilot has run, its result and a paper draft are included.')),
+  show('Gaps to publish', h('div', { class: 'wrap' }, h('section', { class: 'band' }, h('h1', {}, 'Gaps to publish'), h('p', { class: 'lede' }, 'Questions that each week’s top papers leave open, each with a study plan. Those that are ready to start come first in each week.')),
     all.map(w => gapBand(w, `Week ${w.week.slice(6)}`, span(w)))));
 }
 

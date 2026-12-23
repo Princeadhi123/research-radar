@@ -1,4 +1,5 @@
 import datetime as dt
+import json
 import re
 
 import pytest
@@ -128,6 +129,31 @@ def test_the_same_paper_from_three_sources_is_one_paper():
     assert len(merge([cand("1", "Editorial")], [cand("2", "Editorial")])) == 2  # short titles are not proof
 
 
+def test_openalex_is_listed_to_the_last_page_and_never_searched(monkeypatch):
+    from radar.sources import everywhere as e
+    asked, words = [], LONG.split()
+    where = {w: [i for i, x in enumerate(words) if x == w] for w in words}      # how OpenAlex stores an abstract: every word with its places
+
+    class Answer:
+        def __init__(self, results):
+            self.results = results
+
+        def json(self):
+            return {"meta": {}, "results": self.results}
+
+    def get(url, params=None, **k):
+        asked.append(params["filter"])
+        day, first = params["filter"].split(",")[0].split(":")[1], params["page"] == 1
+        full = day == "2026-12-15" and e.SUBJECT["education"] in params["filter"]          # one busy day fills a page and spills onto a second
+        n = 100 if full and first else 3 if full or (first and e.TAGS in params["filter"]) else 0
+        return Answer([{"id": f"https://openalex.org/W{day[-2:]}{params['page']}{i}", "title": f"An AI tutor, part {i}", "publication_date": day, "authorships": [{"author": {"display_name": None}}],
+                        "abstract_inverted_index": where, "best_oa_location": None, "primary_location": None} for i in range(n)])
+    monkeypatch.setattr(e, "get", get)
+    rows = e.openalex("2026-W51", "education")
+    assert len(rows) == 100 + 3 + 6 * 3 and rows[0]["abstract"] == LONG.strip()     # a paper in both lists counts once
+    assert {x.split(",")[0] for x in asked} == {f"publication_date:2026-12-{d}" for d in range(14, 21)} and not any("search" in x for x in asked)
+
+
 def test_a_source_that_is_down_is_named_and_the_rest_goes_on(monkeypatch):
     from radar.sources import everywhere as e
     def broken(week, stream):
@@ -187,5 +213,14 @@ def test_the_jury_reads_every_title_and_ranks_by_several_comparisons():
             return '{"keep": []}' if "<titles>" in user else super().complete(system, user, schema, **k)
     got = lambda **k: {p["arxiv_id"] for p in jury.pick(papers, "general", Harsh(), read, **k)}
     assert got(seen={"2612.00399"}) - got() == {"2612.00399"}               # what did well before is read again in any case
+    class Doubts(Judge):                                                  # and this one thinks that nobody can test paper 399
+        def complete(self, system, user, schema, **k):
+            text = super().complete(system, user, schema, **k)
+            if "<paper>" not in user or "abstract:" not in user:
+                return text
+            n = int(re.search(r"number: (\d+)\ntitle: Paper 399", user).group(1)) if "title: Paper 399" in user else None
+            return json.dumps({"grades": [g | {"buildable": 1} if g["n"] == n else g for g in json.loads(text)["grades"]]})
+    final = lambda **k: {p["arxiv_id"] for p in jury.pick(papers, "general", Doubts(), read, **k) if p["signals"].get("places")}
+    assert "2612.00399" not in final(seen={"2612.00399"}) and "2612.00399" in final(holders={"2612.00399"})     # who holds a place may defend it
     with pytest.raises(RuntimeError, match="open full text"):
         jury.pick(papers[:9], "general", Judge(), lambda p: 1 / 0)

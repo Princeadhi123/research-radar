@@ -254,22 +254,40 @@ def datacite(week, stream):
     return out
 
 
+# OpenAlex sorts papers by subject and tags them. The tags catch AI papers that it files under medicine, law and so on.
+SUBJECT = {"education": "topics.subfield.id:3304", "general": "primary_topic.subfield.id:1702|1707"}  # education; artificial intelligence and computer vision
+TAGS = "keywords.id:" + "|".join(f"keywords/{k}" for k in ("artificial-intelligence", "generative-ai", "chatgpt", "machine-learning", "deep-learning",
+         "large-language-models", "natural-language-processing", "ai-agents", "ai-literacy", "artificial-intelligence-in-education",
+         "generative-artificial-intelligence-in-education"))
+
+
 def openalex(week, stream):
-    """A very wide index. Its free daily allowance without a key is shared with everybody on the same network, so it often runs out."""
-    a, b = _span(week)
-    words = _any(AI_WORDS) + (f" AND {_any(EDU_WORDS)}" if stream == "education" else "")
-    params = {"filter": f"from_publication_date:{a},to_publication_date:{b},type:article|preprint,title.search:{words}", "per-page": 200}
+    """A very wide index. We list its papers by subject and let our own filter find the right ones. Its search costs ten times as much and turns away
+    visitors without a key when it is busy. Each internet address may read 1,000 list pages a day, and a week takes about 300.
+    A server has an address of its own; on a university network everybody shares one, so there it often runs out."""
+    from datetime import timedelta
+    a, b = parse_week(week)
+    params = {"per-page": 100, "select": "id,doi,title,abstract_inverted_index,authorships,publication_date,best_oa_location,primary_location"}
     if key := os.environ.get("OPENALEX_API_KEY"):
         params["api_key"] = key
-    out = []
-    for x in get("https://api.openalex.org/works", params, tries=1, timeout=60).json()["results"]:
-        at = x.get("abstract_inverted_index") or {}
-        best = x.get("best_oa_location") or {}
-        out.append(row(x.get("title") or "", " ".join(w for _, w in sorted((i, w) for w, where in at.items() for i in where)),
-                       [p["author"]["display_name"] for p in x.get("authorships", []) if p.get("author")], x.get("publication_date", ""), doi=x.get("doi") or "",
-                       other=x["id"].rsplit("/", 1)[1], url=x["id"], pdf=best.get("pdf_url") or "", venue=((x.get("primary_location") or {}).get("source") or {}).get("display_name", ""),
-                       reviewed=None))
-    return out
+
+    def listed(ask: tuple) -> list:
+        out = []
+        for page in range(1, 101):
+            found = get("https://api.openalex.org/works", params | {"filter": "publication_date:%s,type:article|preprint,has_abstract:true,%s" % ask, "page": page}, timeout=60).json()["results"]
+            for x in found:
+                best = x.get("best_oa_location") or {}
+                words = sorted((i, w) for w, where in (x.get("abstract_inverted_index") or {}).items() for i in where)
+                out.append(row(x.get("title") or "", " ".join(w for _, w in words), [p["author"].get("display_name") or "" for p in x.get("authorships", []) if p.get("author")],
+                               x.get("publication_date") or "", doi=x.get("doi") or "", other=x["id"].rsplit("/", 1)[1], url=x["id"], pdf=best.get("pdf_url") or "",
+                               venue=((x.get("primary_location") or {}).get("source") or {}).get("display_name") or ""))
+            if len(found) < 100:
+                break
+        return out
+    days = [a + timedelta(days=n) for n in range((b - a).days + 1)]  # day by day, because one list ends after 10,000 papers
+    with ThreadPoolExecutor(4) as pool:
+        rows = [r for part in pool.map(listed, [(d, which) for d in days for which in (SUBJECT[stream], TAGS)]) for r in part if r]
+    return list({r["arxiv_id"]: r for r in rows}.values())
 
 
 SOURCES = {"arxiv": ("arXiv", arxiv), "huggingface": ("Hugging Face daily papers", hugging_face), "crossref": ("Crossref: journals, conferences, SSRN, EdArXiv", crossref),
@@ -289,7 +307,7 @@ def collect(week: str, stream: str) -> tuple[list[dict], list[dict]]:
             if name == "arxiv":
                 raise
             log.warning("%s left out: %s: %s", name, type(e).__name__, str(e)[:160])
-            return name, [], "its free daily limit was used up" if "429" in str(e) else "it did not answer"
+            return name, [], "it allowed us no more requests" if "429" in str(e) else "it did not answer"
 
     names = [n for n in SOURCES if ONLY.get(n, stream) == stream]
     with ThreadPoolExecutor(len(names)) as pool:

@@ -50,7 +50,7 @@ class Grades(BaseModel):
 
 class Place(BaseModel):
     n: int
-    why: Annotated[str, _short(400)] = Field(description="At most 40 words: why it stands here, compared with the others")
+    why: Annotated[str, _short(400)] = Field(description="At most 40 words: why it stands here, compared with the others. Readers see this without the list, so never point to another paper by its number or place")
 
 
 class Order(BaseModel):
@@ -78,8 +78,10 @@ def _together(work, parts: list) -> list:
         return list(pool.map(work, parts))
 
 
-def pick(papers: list[dict], stream: str, model, read, top_n: int = 3, seen: set[str] = frozenset()) -> list[dict]:
-    """`seen` are papers that did well in an earlier pick: their abstracts are read in any case. Best first, each with `scores`, `score`, `rank` and what the jury said in `signals`. `read(paper)` returns the full text or raises."""
+def pick(papers: list[dict], stream: str, model, read, top_n: int = 3, seen: set[str] = frozenset(),
+         holders: set[str] = frozenset()) -> list[dict]:
+    """`seen` are papers that did well in an earlier pick: their abstracts are read in any case. `holders` have the places now: they are always in the final,
+    also when a grade guesses that they cannot be tested, because that has been done. Best first, each with `scores`, `score`, `rank` and what the jury said in `signals`. `read(paper)` returns the full text or raises."""
     system = prompts.JURY.format(stream=NAMES[stream])
     by_rules = ranking.score_all(papers, stream)
     papers = sorted(papers, key=lambda p: p["arxiv_id"])
@@ -99,7 +101,7 @@ def pick(papers: list[dict], stream: str, model, read, top_n: int = 3, seen: set
     kept = {n for part in _together(titles, batches(numbered, TITLES, 1) + batches(numbered, TITLES, 2)) for n in part}
     noticed = sorted((p for p in papers if p["signals"].get("hn", 0) >= 20 or p["signals"].get("upvotes", 0) > 0),
                      key=lambda p: -(p["signals"].get("upvotes", 0) + p["signals"].get("hn", 0)))[:25]
-    extra = {p["arxiv_id"] for p in noticed + by_rules[:25]} | set(seen)
+    extra = {p["arxiv_id"] for p in noticed + by_rules[:25]} | set(seen) | set(holders)
     reading = [(n, p) for n, p in numbered if n in kept or p["arxiv_id"] in extra]
     log.info("%s: %d titles, %d abstracts to grade", stream, len(papers), len(reading))
 
@@ -121,16 +123,17 @@ def pick(papers: list[dict], stream: str, model, read, top_n: int = 3, seen: set
     def points(n: int) -> float:
         return round(sum(WEIGHTS[k] * v for k, v in marks(n).items()), 4)
     first = grade(reading, [1])
-    order = grade([(n, papers[n]) for n in first[:SEMI]], [2, 3])
-    order = [n for n in order if n in first[:SEMI]] + first[SEMI:]
+    again = first[:SEMI] + [n for n in first[SEMI:] if papers[n]["arxiv_id"] in holders]
+    order = grade([(n, papers[n]) for n in again], [2, 3])
+    order = [n for n in order if n in again] + [n for n in first if n not in again]
     graded = [{**papers[n], "scores": marks(n), "score": points(n), "signals": papers[n]["signals"] | {"held_back": given[n][0].held_back_by}} for n in order]
 
     # ---- finals: only papers we can read in full and rebuild
     finalists, texts = [], {}
-    for p in graded:
+    for p in sorted(graded, key=lambda p: p["arxiv_id"] not in holders):
         if len(finalists) == FINALISTS or len(texts) >= 40:
             break
-        if p["scores"]["buildable"] < 0.4:
+        if p["scores"]["buildable"] < 0.4 and p["arxiv_id"] not in holders:
             p["signals"]["held_back"] = "Its main claim cannot be tested on one ordinary computer."
             continue
         try:
