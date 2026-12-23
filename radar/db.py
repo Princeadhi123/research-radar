@@ -2,14 +2,17 @@
 from __future__ import annotations
 
 import datetime as dt
+import re
 import sqlite3
 import threading
 import time
 from contextlib import contextmanager
 from functools import lru_cache
+from pathlib import Path
 
 from sqlalchemy import (JSON, DateTime, Float, ForeignKey, Index, Integer, String, Text,
                         UniqueConstraint, create_engine, event, text)
+from sqlalchemy.engine import make_url
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship, sessionmaker
 
 from .config import get_settings
@@ -17,6 +20,11 @@ from .config import get_settings
 
 def utcnow() -> dt.datetime:
     return dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
+
+
+def printable(text: str) -> str:
+    """Without control characters: Postgres refuses a null, and a terminal obeys some of the others."""
+    return re.sub(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]", "", text)
 
 
 class Base(DeclarativeBase):
@@ -136,6 +144,8 @@ def get_engine(url: str | None = None):
 @lru_cache(maxsize=8)
 def _engine(url: str):
     if url.startswith("sqlite"):
+        if (file := make_url(url).database) and file != ":memory:":
+            Path(file).parent.mkdir(parents=True, exist_ok=True)  # a fresh copy of the project has no data folder yet
         engine = create_engine(url, connect_args={"timeout": 30, "check_same_thread": False})
 
         @event.listens_for(engine, "connect")

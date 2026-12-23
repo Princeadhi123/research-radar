@@ -20,7 +20,7 @@ def _clean(s: str | None) -> str:
 
 
 def _shape(arxiv_id: str, title: str, abstract: str, authors: list[str], published: str, **signals) -> dict:
-    arxiv_id = re.sub(r"v\d+$", "", arxiv_id)
+    arxiv_id, title, abstract = re.sub(r"v\d+$", "", arxiv_id), (title or "")[:500], (abstract or "")[:6000]
     code = signals.pop("code_url", None) or next(iter(_CODE.findall(abstract or "")), None)
     return {
         "arxiv_id": arxiv_id, "title": _clean(title), "abstract": _clean(abstract), "authors": authors[:30],

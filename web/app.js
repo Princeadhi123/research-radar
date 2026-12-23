@@ -1,4 +1,5 @@
 import { h, s, chart, fmt } from './charts.js';
+import { howPage } from './how.js';
 
 const main = document.getElementById('main'), picker = document.getElementById('week');
 const cache = new Map();
@@ -65,7 +66,7 @@ async function weekPage(name) {
         h('p', { class: 'sub' }, `${st.sources.length ? `The best ${st.papers.length} of ${fmt(st.considered)} new papers from ${st.sources.filter(x => x.found).length} sources.` : `Top ${st.papers.length} of the week.`} Each chart shows what our own rebuild measured.`),
         h('div', { class: 'trio' }, st.papers.map(p => h('article', { class: 'entry' },
           h('h3', {}, h('a', { href: link(p) }, p.headline || p.title)),
-          p.headline && h('p', { class: 'paper' }, p.title),
+          p.headline && h('p', { class: 'paper' }, p.title, p.found_in.length > 0 && h('span', {}, `Found in ${list(p.found_in)}`)),
           p.chart && chart(p.chart, { small: true }),
           h('div', { class: 'outcome' }, verdict(p.verdict, word(p)), p.because && h('p', {}, p.because))))))),
       extra.length > 0 && h('section', { class: 'band' }, h('h2', {}, `${count(extra.length, 'more paper')} we ${more === extra.length ? 'rebuilt' : 'read'} this week`),
@@ -78,10 +79,10 @@ async function weekPage(name) {
           h('thead', {}, h('tr', {}, h('th', {}, 'Paper'), h('th', { class: 'n' }, 'Score'), h('th', {}, 'Held back by'))),
           h('tbody', {}, st.passed.map(p => h('tr', {}, h('td', {}, out(p.url, p.title), p.venue && h('small', {}, p.venue)), h('td', { class: 'n' }, Math.round(p.score * 100)), h('td', {}, PARTS[p.held_back] || p.held_back)))))))),
       w.streams.some(st => st.sources.length) && h('section', { class: 'band' }, h('h2', {}, 'Where we looked'),
-        h('p', { class: 'sub' }, 'New papers each source gave us this week. Many papers are in more than one, so the numbers add up to more than the total.'),
+        h('p', { class: 'sub' }, 'New papers each source gave us this week. Many papers are in more than one, so the numbers add up to more than the total. The last column says how many of the top papers each source had.'),
         w.streams.filter(st => st.sources.length).map(st => h('details', {}, h('summary', {}, `${st.name}: ${fmt(st.considered)} papers`), h('div', { class: 'scroll' }, h('table', {},
-          h('thead', {}, h('tr', {}, h('th', {}, 'Source'), h('th', { class: 'n' }, 'Papers'))),
-          h('tbody', {}, st.sources.map(x => h('tr', {}, h('td', {}, x.name), h('td', { class: 'n' }, x.problem ? `Missing: ${x.problem}` : fmt(x.found)))))))))))));
+          h('thead', {}, h('tr', {}, h('th', {}, 'Source'), h('th', { class: 'n' }, 'Papers'), h('th', { class: 'n' }, `Of our top ${st.papers.length}`))),
+          h('tbody', {}, st.sources.map(x => h('tr', {}, h('td', {}, x.name), h('td', { class: 'n' }, x.problem ? `Missing: ${x.problem}` : fmt(x.found)), h('td', { class: 'n' }, x.top || ''))))))))))));
 }
 
 function gapBand(w, title, sub) {
@@ -128,7 +129,7 @@ function experiment(r, code, file) {
     h('p', {}, r.built), r.charts.map(c => chart(c)), metricTable(r),
     h('h3', {}, 'How this differs from the real thing'), h('ul', {}, r.differences.map(d => h('li', {}, d))),
     h('details', {}, h('summary', {}, `See the code (${code.split('\n').length} lines, ran in ${fmt(r.runtime_s)} s)`),
-      h('div', { class: 'bar' }, copy(code), save(code, file, 'text/x-python')), h('pre', { tabindex: 0 }, h('code', {}, code)))];
+      h('p', { class: 'sub' }, 'An AI model wrote this program. Read it before you run it on your own computer.'), h('div', { class: 'bar' }, copy(code), save(code, file, 'text/x-python')), h('pre', { tabindex: 0 }, h('code', {}, code)))];
 }
 
 async function paperPage(week, id) {
@@ -150,6 +151,7 @@ async function paperPage(week, id) {
       p.gaps.length > 0 && h('section', {}, h('h2', {}, 'What it leaves open'), h('ul', {}, p.gaps.map(g => h('li', {}, h('a', { href: `#/${week}/gap/${g.slug}` }, g.title))))),
       a?.glossary.length > 0 && h('section', {}, h('h2', {}, 'Words worth knowing'), h('dl', {}, a.glossary.flatMap(g => [h('dt', {}, h('strong', {}, g.term)), h('dd', {}, g.meaning)])))),
     h('aside', { class: 'side' }, h('div', {}, h('h2', {}, 'Go to the source'), h('ul', {}, h('li', {}, out(p.links.abs, /arxiv\.org/.test(p.links.abs) ? 'Paper on arXiv' : p.venue ? `Paper: ${p.venue}` : 'Paper')), p.links.pdf && h('li', {}, out(p.links.pdf, 'PDF')), p.links.code && h('li', {}, out(p.links.code, 'Authors\u2019 code')), p.links.project && h('li', {}, out(p.links.project, 'Project page'))),
+      p.found_in.length > 0 && [h('h2', {}, 'Where we found it'), h('p', {}, `${list(p.found_in)}.`)],
       a && [h('h2', {}, 'Who should care'), h('p', {}, a.who_should_care)],
       p.why && [h('h2', {}, 'What the jury said'), h('p', {}, p.why), h('p', { class: 'note' }, `Compared with the other finalists ${count(p.places.length, 'time').toLowerCase()}, it came ${list(p.places.map(n => ORDINAL[n] || `${n}th`))}.`)],
       h('div', { class: 'entry' }, chart(why, { small: true })),
@@ -214,26 +216,6 @@ async function gapsPage(weeks) {
     all.map(w => gapBand(w, `Week ${w.week.slice(6)}`, span(w)))));
 }
 
-/* ---------- how it runs ---------- */
-const STAGES = [['discover', 'Find and rank', 'Asks thirteen sources for the week\u2019s papers and merges the copies. A jury model looks at every title twice, grades the promising abstracts, and compares fourteen finalists on their full text five times.'],
-  ['analyse', 'Read', 'Reads the full text and explains it in plain words. Chart values and key numbers have to name their table or section, and are looked up in the paper\u2019s text.'],
-  ['build', 'Rebuild', 'Writes a small program that tests the main claim, then runs it in a sealed container with no network. Runs it again with other random starts and publishes the verdict that most runs reach.'],
-  ['gaps', 'Find gaps', 'Once a stream\u2019s papers are done, looks for open questions. Searches arXiv and the journals for work that already answers them, twice and in different words.'],
-  ['pilot', 'Try the gap', 'Runs a first small version of the study, checked in the same way, and drafts the paper.']];
-async function howPage() {
-  const get = url => fetch(url).then(r => r.ok ? r.json() : null).catch(() => null);
-  const [st, bench] = await Promise.all([get('api/status'), get('bench.json')]);
-  const sum = state => Object.values(st?.jobs || {}).reduce((n, j) => n + (j[state] || 0), 0);
-  const line = !st ? null : sum('running') + sum('queued') ? `${sum('running')} jobs running, ${sum('queued')} in the queue.` : 'The queue is empty.';
-  show('How it runs', h('div', { class: 'wrap page' }, h('header', {}, h('h1', {}, 'How it runs'), h('p', { class: 'title' }, 'Once a week, five kinds of job turn the week\u2019s papers into this site.')),
-    h('div', { class: 'body' }, h('section', {}, h('ol', { class: 'steps' }, STAGES.map(([k, t, d]) => h('li', {}, h('div', {}, h('strong', {}, t), d)))),
-        h('p', {}, 'A person or a Claude session can also do these steps by hand and hand in the result. It passes the same checks, but its programs ran on the author\u2019s own computer, not in the sealed container. Every paper\u2019s page says who wrote it.')),
-      bench && h('section', {}, h('h2', {}, 'What more workers buy'), bench.text.map(t => h('p', {}, t)), bench.charts.map(c => chart(c)))),
-    h('aside', { class: 'side' }, line && h('div', {}, h('h2', {}, 'Right now'), h('p', {}, line),
-      sum('blocked') > 0 && h('p', {}, `${sum('blocked')} jobs wait for something to be set up. The person running the site can see what with \u201cpython -m radar.cli status\u201d.`),
-      sum('failed') > 0 && h('p', {}, `${sum('failed')} jobs failed.`)))));
-}
-
 /* ---------- routing ---------- */
 let turn = 0;
 async function route(first) {
@@ -247,7 +229,7 @@ async function route(first) {
     const week = /^\d{4}-W\d{2}$/.test(parts[0] || '') ? parts[0] : weeks[0]?.week;
     picker.closest('label').hidden = !weeks.length;
     if (week) picker.value = week;
-    if (parts[0] === 'how') { nav = 'how'; await howPage(); }
+    if (parts[0] === 'how') { nav = 'how'; await howPage({ load, show, verdict, pen, VERDICT, count }, weeks[0]?.week); }
     else if (!weeks.length) show('', h('div', { class: 'wrap empty' }, h('h1', {}, 'No weeks yet'), h('p', {}, 'Run the first week from the project folder:'), h('pre', {}, 'python -m radar.cli run')));
     else if (parts[0] === 'gaps') { nav = 'gaps'; await gapsPage(weeks); }
     else if (parts[1] === 'paper') { nav = ''; await paperPage(week, parts[2]); }

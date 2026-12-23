@@ -7,13 +7,17 @@ from __future__ import annotations
 
 import json
 import subprocess
+import threading
+import time
 import uuid
 from dataclasses import dataclass
 
 from .config import Settings, get_settings
+from .db import printable
 
 MARK = "@@RADAR-RESULT@@"
 MAX_OUT = 2_000_000
+MAX_BYTES = 9_000_000  # what a script may send at most, also when it goes around the runner below
 
 _RUNNER = f'''
 import os, subprocess, sys
@@ -21,7 +25,8 @@ code = sys.stdin.buffer.read()
 open("/work/run.py", "wb").write(code)
 env = {{"PATH": os.environ.get("PATH", ""), "HOME": "/work", "RADAR_OUT": "/work/result.json", "OMP_NUM_THREADS": "2", "PYTHONDONTWRITEBYTECODE": "1",
        "RADAR_SEED": os.environ.get("RADAR_SEED", "1")}}
-p = subprocess.run([sys.executable, "/work/run.py"], cwd="/work", env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+p = subprocess.run([sys.executable, "/work/run.py"], cwd="/work", env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                   timeout=int(os.environ["RADAR_LIMIT"]))  # so the box also ends when nobody outside is left to stop it
 sys.stdout.write(p.stdout.decode("utf-8", "replace")[-20000:])
 if p.returncode == 0 and os.path.exists("/work/result.json"):
     sys.stdout.write("\\n{MARK}\\n" + open("/work/result.json", encoding="utf-8").read({MAX_OUT}))
@@ -41,10 +46,11 @@ class Run:
 
 
 def docker_command(name: str, s: Settings, seed: int = 1) -> list[str]:
-    return ["docker", "run", "--rm", "-i", "--name", name, "--pull", "never",
+    return ["docker", "run", "--rm", "-i", "--name", name, "--pull", "never", "--log-driver", "none",
             "--network", "none", "--read-only", "--tmpfs", "/work:rw,size=128m,mode=1777", "--tmpfs", "/tmp:rw,size=64m,mode=1777",
             "--memory", s.sandbox_memory, "--memory-swap", s.sandbox_memory, "--cpus", s.sandbox_cpus, "--pids-limit", "128",
             "--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--user", "65534:65534", "--workdir", "/work", "--env", f"RADAR_SEED={int(seed)}",
+            "--env", f"RADAR_LIMIT={s.sandbox_timeout + 15}",
             s.sandbox_image, "python3", "-I", "-c", _RUNNER]
 
 
@@ -62,23 +68,60 @@ def available(s: Settings | None = None) -> str | None:
     return "Docker is not running. Start Docker Desktop."
 
 
+def _talk(cmd: list[str], send: bytes, seconds: float, stop) -> tuple[int | None, bytes, bytes, str]:
+    """Run it and keep at most MAX_BYTES of each stream. Returns (exit code, output, errors, why it was stopped)."""
+    p, flood, why = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE), threading.Event(), ""
+    kept = {p.stdout: bytearray(), p.stderr: bytearray()}
+
+    def read(stream):
+        while part := stream.read1(1 << 16):  # go on reading, also when nothing more is kept: Docker cannot stop a box whose output is stuck
+            if len(kept[stream]) < MAX_BYTES:
+                kept[stream] += part
+            else:
+                flood.set()
+
+    def write():
+        try:
+            p.stdin.write(send)
+            p.stdin.close()
+        except OSError:  # it ended before it had read everything
+            pass
+
+    helpers = [threading.Thread(target=f, args=x, daemon=True) for f, x in ((read, (p.stdout,)), (read, (p.stderr,)), (write, ()))]
+    for t in helpers:
+        t.start()
+    end = time.monotonic() + seconds
+    while p.poll() is None and not why:
+        if flood.wait(0.05):
+            why = "stopped: it printed too much"
+        elif time.monotonic() > end:
+            why = f"stopped after {seconds} seconds"
+    if why:
+        try:
+            stop()
+            p.wait(30)
+        except subprocess.TimeoutExpired:  # the box also has a limit of its own
+            p.kill()
+    for t in helpers[:2]:
+        t.join(10)
+    return p.returncode, bytes(kept[p.stdout]), bytes(kept[p.stderr]), why
+
+
 def run_code(code: str, s: Settings | None = None, seed: int = 1) -> Run:
     s = s or get_settings()
     if problem := available(s):
         raise SandboxUnavailable(problem)
     name = f"radar-{uuid.uuid4().hex[:12]}"
-    try:
-        p = subprocess.run(docker_command(name, s, seed), input=code.encode("utf-8"), capture_output=True, timeout=s.sandbox_timeout)
-    except subprocess.TimeoutExpired:
-        subprocess.run(["docker", "kill", name], capture_output=True, timeout=30)
-        return Run(False, None, f"stopped after {s.sandbox_timeout} seconds")
-    out = p.stdout.decode("utf-8", "replace")
-    log, _, tail = out.partition(MARK)
-    log = (log + p.stderr.decode("utf-8", "replace")).strip()[-8000:]
-    if p.returncode == 137:
+    kill = lambda: subprocess.run(["docker", "kill", name], capture_output=True, timeout=30)
+    ended, out, err, stopped = _talk(docker_command(name, s, seed), code.encode("utf-8", "replace"), s.sandbox_timeout, kill)
+    if stopped:
+        return Run(False, None, stopped)
+    log, _, tail = out.decode("utf-8", "replace").partition(MARK)
+    log = printable(log + err.decode("utf-8", "replace")).strip()[-8000:]
+    if ended == 137:
         log += "\nstopped: it used more memory than allowed"
-    if p.returncode != 0:
-        return Run(False, None, log or f"exit code {p.returncode}")
+    if ended != 0:
+        return Run(False, None, log or f"exit code {ended}")
     if not tail:
         return Run(False, None, log + "\nthe script finished without writing result.json")
     try:

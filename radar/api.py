@@ -17,7 +17,10 @@ from fastapi.staticfiles import StaticFiles
 
 from . import __version__, login, queue, views
 from .config import ROOT, get_settings
+from .db import utcnow
+from .llm.client import ModelUnavailable, get_provider
 from .pipeline import start_week
+from .weeks import next_run
 
 app = FastAPI(title="Research Radar", version=__version__, docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -29,7 +32,7 @@ _kept: dict[tuple[str, str], tuple[float, str, bytes, bytes]] = {}
 
 @app.middleware("http")
 async def headers(request: Request, call_next):
-    s, path = get_settings(), request.url.path
+    s, path = get_settings(), request.scope["path"]  # not request.url: a visitor can bend that with the Host header
     # Starting a run has its own token, so that a script can do it without signing in.
     guarded = bool(s.password_hash) and path not in login.OPEN and not (request.method == "POST" and path.startswith("/api/weeks/"))
     if guarded and not login.is_in(request.cookies.get(login.COOKIE, ""), s.password_hash, s.session_key):
@@ -47,7 +50,7 @@ async def headers(request: Request, call_next):
 
 def _document(request: Request, make: Callable[[], dict | None]) -> Response:
     """Everyone reads the same few documents, so each is built from the database at most once per KEEP_SECONDS."""
-    key, now = (get_settings().database_url, request.url.path), time.monotonic()
+    key, now = (get_settings().database_url, request.scope["path"]), time.monotonic()
     hit = _kept.get(key)
     if hit is None or now - hit[0] > KEEP_SECONDS:
         data = make()
@@ -144,8 +147,16 @@ def health():
 
 @app.get("/api/status")
 def status(request: Request):
-    """Counts only. Reasons can hold account details, so they stay in `radar status`."""
-    return _document(request, lambda: {"jobs": queue.counts()})
+    """Counts, the names of the models, and when the next week starts. Reasons can hold account details, so they stay in `radar status`."""
+    def make():
+        s = get_settings()
+        try:
+            m = get_provider(s)
+            models = {"reads": m.name, "codes": getattr(m, "code_name", m.name)}
+        except ModelUnavailable:
+            models = None
+        return {"jobs": queue.counts(), "models": models, "next_run": next_run(s.schedule_utc, utcnow()).isoformat() + "Z" if s.behind_proxy else None}  # only the server has a clock
+    return _document(request, make)
 
 
 @app.post("/api/weeks/{week}/run", status_code=202)

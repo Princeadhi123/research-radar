@@ -70,7 +70,7 @@ def _facts(p: dict) -> str:
 
 
 def _tidy(text: str) -> str:
-    return re.sub(r"</?[a-z]+>", "", text)
+    return re.sub(r"</?[a-z]+>", "", text).replace("</", "< /")  # nothing in it can close the tag it is put in
 
 
 def _together(work, parts: list) -> list:

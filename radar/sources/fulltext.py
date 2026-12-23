@@ -11,7 +11,8 @@ import httpx
 
 from ..config import ROOT
 from ..db import Fulltext, session_scope
-from .fetch import get, get_open
+from .apart import TooMuch, read_apart
+from .fetch import get
 
 CACHE = ROOT / "data" / "papers"
 _ID = re.compile(r"\d{4}\.\d{4,5}")
@@ -73,20 +74,20 @@ def _is_paper(text: str, title: str) -> bool:
     return len(text) >= 8000 and len({m.lower() for m in _PARTS.findall(text)}) >= 3 and sum(w in start for w in words) >= 0.7 * len(words)
 
 
-def _pdf_named_by(page: str) -> str:
+def pdf_named_by(page: str, html: bytes) -> str:
     """Publishers name the PDF in a tag on the paper's page, for search engines."""
     from bs4 import BeautifulSoup
-    tag = BeautifulSoup(get_open(page), "lxml").find("meta", attrs={"name": "citation_pdf_url"})
+    tag = BeautifulSoup(html, "lxml").find("meta", attrs={"name": "citation_pdf_url"})
     return urljoin(page, tag["content"]) if tag and tag.get("content") else ""
 
 
 def _download_open(links: dict, title: str) -> str:
     osf = re.search(r"/10\.\d+/osf\.io/([a-z0-9]+)", links.get("abs", ""))
-    copies = [(xml_to_text, lambda: links.get("xml")), (pdf_to_text, lambda: links.get("pdf")), (pdf_to_text, lambda: links.get("abs") and _pdf_named_by(links["abs"])),
-              (pdf_to_text, lambda: osf and f"https://osf.io/download/{osf[1]}/")]
-    for read, find in copies:
+    copies = [("xml", lambda: links.get("xml")), ("pdf", lambda: links.get("pdf")), ("pdf", lambda: links.get("abs") and read_apart("pdf-address", links["abs"])),
+              ("pdf", lambda: osf and f"https://osf.io/download/{osf[1]}/")]
+    for kind, find in copies:
         try:
-            text = read(get_open(url)).replace("\x00", "") if (url := find()) else ""
+            text = read_apart(kind, url).replace("\x00", "") if (url := find()) else ""
         except Exception:  # refused, gone, or not a readable file: try the next copy
             continue
         if _is_paper(text, title):
@@ -97,11 +98,14 @@ def _download_open(links: dict, title: str) -> str:
 def _download(arxiv_id: str) -> str:
     text = ""
     try:
-        text = html_to_text(get(f"https://arxiv.org/html/{arxiv_id}", tries=2).text)
-    except httpx.HTTPError:
+        text = read_apart("html", data=get(f"https://arxiv.org/html/{arxiv_id}", tries=2).content)
+    except (httpx.HTTPError, TooMuch):
         pass
     if len(text) < 5000:
-        text = pdf_to_text(get(f"https://arxiv.org/pdf/{arxiv_id}", timeout=60).content)
+        try:
+            text = read_apart("pdf", data=get(f"https://arxiv.org/pdf/{arxiv_id}", timeout=60).content)
+        except TooMuch as e:
+            raise NotOpen(f"the full text cannot be read: {e}") from None
     return text.replace("\x00", "")  # Postgres refuses these
 
 

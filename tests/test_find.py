@@ -183,8 +183,7 @@ def test_a_login_page_does_not_pass_for_the_paper(monkeypatch):
     from radar.sources import fulltext
     title, body = "Tutoring machines and memory", "Introduction. Methods. Results. " + "word " * 2000
     pages = {"https://j.org/a.pdf": "Please log in. " + body, "https://doi.org/10.1/x": '<meta name="citation_pdf_url" content="/b.pdf">', "https://doi.org/b.pdf": f"{title} {body}"}
-    monkeypatch.setattr(fulltext, "get_open", lambda url: pages[url].encode())
-    monkeypatch.setattr(fulltext, "pdf_to_text", lambda data: data.decode())
+    monkeypatch.setattr(fulltext, "read_apart", lambda kind, url: fulltext.pdf_named_by(url, pages[url].encode()) if kind == "pdf-address" else pages[url])
     assert fulltext._download_open({"pdf": "https://j.org/a.pdf", "abs": "https://doi.org/10.1/x"}, title).startswith(title)
     with pytest.raises(fulltext.NotOpen):
         fulltext._download_open({"pdf": "https://j.org/a.pdf"}, title)
@@ -224,3 +223,53 @@ def test_the_jury_reads_every_title_and_ranks_by_several_comparisons():
     assert "2612.00399" not in final(seen={"2612.00399"}) and "2612.00399" in final(holders={"2612.00399"})     # who holds a place may defend it
     with pytest.raises(RuntimeError, match="open full text"):
         jury.pick(papers[:9], "general", Judge(), lambda p: 1 / 0)
+
+
+def test_a_strangers_file_is_opened_in_a_process_of_its_own():
+    import sys
+
+    from radar.sources.apart import TooMuch, read_apart
+    assert read_apart("html", data="<article><p>A text, 30 °C.</p></article>".encode()) == "A text, 30 °C."
+    with pytest.raises(TooMuch):
+        read_apart("pdf", data=b"not a pdf")
+    with pytest.raises(TooMuch, match="stopped after"):  # whatever it is busy with, it ends
+        read_apart("html", data=b"<p>a" * 1_000_000, seconds=0.5)
+    if sys.platform == "linux":  # three megabytes that want a hundred times as much
+        with pytest.raises(TooMuch) as e:
+            read_apart("html", data=b"<p>" * 1_000_000, memory=250_000_000)
+        assert "seconds" not in str(e.value)
+
+
+def test_a_packed_or_endless_download_is_refused(monkeypatch):
+    import gzip
+
+    import httpx
+    from radar.sources import fetch
+    stream = lambda body, **headers: httpx.Response(200, headers=headers, content=iter([body]))
+    answers = {"/packed": stream(gzip.compress(gzip.compress(bytes(10_000_000))), **{"content-encoding": "gzip, gzip"}), "/large": stream(bytes(2_000)), "/fine": stream(b"%PDF")}
+    asked = []
+    client = httpx.Client(transport=httpx.MockTransport(lambda r: asked.append(r.headers["accept-encoding"]) or answers[r.url.path]))
+    monkeypatch.setattr(fetch, "_public", lambda host: True)
+    monkeypatch.setattr(fetch, "_take_turn", lambda url: None)
+    monkeypatch.setattr(fetch.httpx, "stream", client.stream)
+    assert fetch.get_open("https://j.org/fine") == b"%PDF" and asked == ["identity"]
+    with pytest.raises(ValueError, match="packed"):
+        fetch.get_open("https://j.org/packed")
+    with pytest.raises(ValueError, match="too large"):
+        fetch.get_open("https://j.org/large", limit=1_000)
+
+
+def test_a_strange_abstract_cannot_stop_the_search():
+    import time
+
+    from radar.jury import _tidy
+    from radar.pipeline import _data
+    from radar.ranking import NUMBERS
+    from radar.sources import everywhere as e
+    began = time.monotonic()
+    p = e.row("T" * 9_000, "7" * 900_000, ["A"], "2026-12-20", doi="10.1/x")
+    assert len(p["abstract"]) == 6_000 and len(p["title"]) == 500
+    NUMBERS.findall("7" * 200_000)
+    assert time.monotonic() - began < 2
+    assert NUMBERS.findall("up 12.5% and 3x, by 4 points, p < .05") == ["12.5%", "3x", "4 points", "p < .05"]
+    assert "</" not in _tidy("a <</paper>/paper> b") and "</" not in _data({"t": "<</paper>/paper>"})

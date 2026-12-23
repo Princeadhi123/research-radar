@@ -1,19 +1,18 @@
-"""radar run | import | serve | work | schedule | export | status | retry | password | load"""
+"""radar run | import | serve | work | schedule | export | results | page | status | retry | password | load"""
 from __future__ import annotations
 
 import argparse
-import datetime as dt
 import json
 import logging
 import shutil
 import sys
 from pathlib import Path
 
-from . import queue, sandbox, views
+from . import queue, sandbox, showcase, views
 from .config import ROOT, get_settings
 from .db import utcnow
 from .llm.client import USED, ModelUnavailable, get_provider
-from .weeks import last_complete_week
+from .weeks import last_complete_week, next_run
 
 
 def export(out: Path) -> int:
@@ -30,15 +29,6 @@ def export(out: Path) -> int:
         f.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         n += 1
     return n
-
-
-def next_run(spec: str, now: dt.datetime) -> dt.datetime:
-    """'TUE 05:00' -> the next Tuesday 05:00 UTC strictly after `now`."""
-    day, clock = spec.split()
-    hour, minute = map(int, clock.split(":"))
-    ahead = (["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"].index(day.upper()) - now.weekday()) % 7
-    t = (now + dt.timedelta(days=ahead)).replace(hour=hour, minute=minute, second=0, microsecond=0)
-    return t if t > now else t + dt.timedelta(days=7)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -64,6 +54,9 @@ def main(argv: list[str] | None = None) -> int:
     w.add_argument("--kinds", default="", help="comma separated: discover,analyse,build,gaps,pilot")
     sub.add_parser("explain", help="write the reason in everyday words for results that have none")
     sub.add_parser("schedule", help="queue the new week every week at RADAR_SCHEDULE_UTC")
+    sub.add_parser("results", help="print every finished result as one JSON text")
+    g = sub.add_parser("page", help="refresh the public results page in docs/")
+    g.add_argument("--from", dest="source", default=None, help="a file made with 'results', for example on the server; default is this computer's database")
     e = sub.add_parser("export", help="write the site as static files")
     e.add_argument("--out", default=str(ROOT / "dist"))
     pw = sub.add_parser("password", help="choose the password of a site on the internet; saves only its hash")
@@ -157,6 +150,11 @@ def main(argv: list[str] | None = None) -> int:
             while (left := (at - utcnow()).total_seconds()) > 0:
                 time.sleep(min(left, 300))
             start_week(last_complete_week())
+    elif a.cmd == "results":
+        print(json.dumps(dict(views.everything()), default=str))
+    elif a.cmd == "page":
+        docs = json.loads(Path(a.source).read_text("utf-8")) if a.source else dict(views.everything())
+        print(f"docs/ now shows {showcase.write(docs)} week(s)")
     elif a.cmd == "export":
         print(f"wrote {export(Path(a.out))} documents to {a.out}")
     elif a.cmd == "retry":

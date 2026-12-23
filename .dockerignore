@@ -3,6 +3,7 @@
 data
 dist
 certs
+acme
 move
 .git
 tests

@@ -55,7 +55,7 @@ def paper_id(doi: str = "", other: str = "") -> str:
 
 def row(title: str, abstract: str, authors: list[str], published: str, *, doi: str = "", other: str = "", url: str = "", pdf: str = "", xml: str = "",
         venue: str = "", reviewed: bool | None = None) -> dict | None:
-    title, abstract, pid = _plain(title), _plain(abstract), paper_id(doi, other)
+    title, abstract, pid = _plain((title or "")[:2000])[:500], _plain((abstract or "")[:20_000])[:6000], paper_id(doi, other)  # real ones are shorter
     if not title or len(abstract) < 200 or not pid:  # without an abstract nobody can judge it
         return None
     doi = re.sub(r"^https?://(dx\.)?doi\.org/", "", doi or "", flags=re.I)

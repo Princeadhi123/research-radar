@@ -1,85 +1,123 @@
 # Research Radar
 
-Once a week it finds the top 3 papers in two streams, **General AI** and **AI in education**, and for each one it:
+A self-hosted website that reads the week's new AI papers for you. Every week it picks the **top 3 in general AI** and the **top 3 in AI for education**, explains them in plain words, tests what they claim with small programs, and tries the questions they leave open. It does all of this by itself.
 
-1. explains the paper in plain words, with charts of its own numbers;
-2. rebuilds the main claim as a small program, runs it, and says whether the result supports the claim;
-3. looks for open questions the papers leave behind, checks them against existing work, runs a first pilot and drafts a paper.
+### [Explore the results (interactive)](https://princeadhi123.github.io/research-radar/)
 
-## Open the site
+> **Read this first:** an AI picks the papers, writes the tests and explains the results. The tests are small and mostly simulated, so "supported" is not proof and "not supported" does not mean a paper is wrong. Read a paper before you cite it.
 
-```powershell
+**Contents:** [What it does](#what-it-does-every-week) · [Results](#results) · [Screenshots](#screenshots) · [Features](#features) · [Quick start](#quick-start) · [Sources](#where-the-papers-come-from) · [How papers are picked](#how-papers-are-picked) · [Checks](#what-keeps-it-honest) · [Settings](#settings) · [Server](#run-it-on-a-server) · [Results page](#refresh-the-results-page) · [Tests](#tests)
+
+## What it does every week
+
+```mermaid
+flowchart LR
+  A["1. Find<br>13 sources, best 3 per field"] --> B["2. Read<br>plain words and charts"]
+  B --> C["3. Test<br>a small program checks the claim"]
+  C --> D["4. Look for gaps<br>questions nobody has answered"]
+  D --> E["5. Try<br>a first small study and a paper draft"]
+```
+
+- **It starts by itself** every Tuesday at 05:00 UTC, for the week from Monday to Sunday before. arXiv shows weekend papers on Tuesday morning at the earliest
+- **Two AI models do the work:** Claude Sonnet 5.5 judges, reads and looks for gaps. Claude Opus 5.5 writes the programs. Both run on Snowflake Cortex and can be changed in the settings
+- **You only open the site.** Papers appear first, and the rest fills in as the work gets done
+
+## Results
+
+<a href="https://princeadhi123.github.io/research-radar/">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/results-dark.svg">
+    <img src="docs/results-light.svg" alt="The 11 claims tested in week 51 of 2026: 3 supported, 7 partly supported, 1 not supported">
+  </picture>
+</a>
+
+Week 51 of 2026, papers from 14 to 20 December. 9,137 papers came in, 30 were finalists and 6 were picked:
+
+| | Supported | Partly supported | Not supported | Could not tell |
+|---|---|---|---|---|
+| General AI, top 3 | 3 | | | |
+| AI in education, top 3 | | 3 | | |
+| Five more papers | | 4 | 1 | |
+| **All 11 papers** | **3** | **7** | **1** | |
+| Eight new studies | 4 | 3 | | 1 |
+
+- **Supported** means that our test agrees with the whole claim. **Partly supported** means that some parts came out and others did not. The page shows which ones.
+- **The five more papers** were picked first. They lost their place when more sources were searched, but keep their results.
+- **The new studies** are first small tries at questions that the top 6 leave open. Each has its code, its result and a paper draft.
+
+## Screenshots
+
+| This week | One paper |
+|---|---|
+| ![The six top papers of the week with their results](docs/week.jpg) | ![A paper explained in plain words](docs/paper.jpg) |
+
+| Gaps to publish | How it runs |
+|---|---|
+| ![Open questions, each with a study plan and a first result](docs/gaps.jpg) | ![Every paper of the week as a small square, with the six picks circled](docs/how-it-runs.jpg) |
+
+## Features
+
+- **Thirteen sources** searched in full, with copies of one paper merged
+- **A jury that looks at every title**, and compares the finalists on their full text
+- **Plain words first**, with charts of each paper's own numbers and the expert details one click away
+- **Real tests:** a program with a pass rule set before its result, run several times in a sealed container
+- **Gaps to publish:** open questions with a study plan, a first small study and a paper draft
+- **How it runs:** a page that shows every step and every part of the machine
+- **Light and dark mode**, on computers and phones
+- **Looks after itself on a server:** weekly runs, nightly backups, security updates and a certificate that renews itself
+
+## Quick start
+
+You need Python 3.12 or newer, and Docker for the tests that the AI writes.
+
+```bash
+git clone https://github.com/Princeadhi123/research-radar.git
+cd research-radar
+pip install -r requirements.txt
 python -m radar.cli serve
 ```
 
-Then go to http://localhost:8765.
+Then open **http://localhost:8765**. The site is empty until the first week has run. To see finished results now, open the [interactive page](https://princeadhi123.github.io/research-radar/).
 
-## Set it up on another computer
+### Run your first week
 
-```powershell
-pip install -r requirements.txt
-```
+1. Copy `.env.example` to `.env` and fill in `SNOWFLAKE_ACCOUNT_URL` and `SNOWFLAKE_TOKEN`. The comments in the file say where to find both.
+2. Build the sealed container. This downloads Python and its science libraries, about 2 GB.
 
-That is enough for the site and the pipeline. To run the rebuild scripts in `content/` yourself, you also need numpy, scipy, scikit-learn and torch.
-One of them, 2612.11568, also needs pandas, safetensors, tokenizers and a copy of GPT-2 in the Hugging Face cache.
+   ```bash
+   docker build -t radar-sandbox -f deploy/sandbox.Dockerfile deploy
+   ```
 
-## Connect Snowflake
+3. Run the last complete week, from finding papers to paper drafts:
 
-Snowflake Cortex is the model that picks, reads, writes code and finds gaps when the pipeline runs by itself. Its use is billed to that Snowflake account;
-`run` and `repick` end with the number of tokens they used. Picking the papers of one week took 2.3 million input tokens when it was measured (week 51 of 2026, 9,137 papers).
+   ```bash
+   python -m radar.cli run
+   ```
 
-1. Copy `.env.example` to `.env`.
-2. Fill in `SNOWFLAKE_ACCOUNT_URL` and `SNOWFLAKE_TOKEN`. The comments in the file say where to find both. If another project on this computer already has
-   them, put the path of its `.env` in `RADAR_SNOWFLAKE_ENV` instead: only the Snowflake settings are read from it, and nothing is copied.
-3. Build the sealed container that generated code runs in. This downloads Python and its science libraries, and takes about 2 GB of disk space.
+**The AI is billed to your Snowflake account.** `run` ends with the number of tokens it used. Picking the papers alone took 2.3 million input tokens in week 51.
 
-```powershell
-docker build -t radar-sandbox -f deploy/sandbox.Dockerfile deploy
-```
+Without Snowflake, papers are still found and simple word rules pick them, but the writing steps wait. `RADAR_LLM_PROVIDER=claude-cli` uses the `claude` command on your computer instead, which counts against your Claude plan.
 
-4. Run a week, from finding papers to paper drafts:
+### Commands
 
-```powershell
-python -m radar.cli run
-```
-
-`python -m radar.cli status` shows what is done, what waits, and why.
-
-Some accounts may not use Snowflake's REST address for models. Research Radar notices and asks the same models through SQL (`AI_COMPLETE`).
-
-Without Snowflake, papers are still found, simple word rules pick them, and the writing steps wait. `RADAR_LLM_PROVIDER=claude-cli` in `.env` uses the `claude` command on
-this computer instead, which counts against your Claude plan.
-
-## Two ways to fill a week
-
-| | Who does the reading and rebuilding | Command |
-|---|---|---|
-| Automatic | The model in `.env`. Fast, and runs anywhere | `python -m radar.cli run` |
-| By hand or by agent | A person or a Claude session that follows [docs/WORKER_BRIEF.md](docs/WORKER_BRIEF.md). Slower and deeper | `python -m radar.cli discover`, then fill `content/<week>/`, then `python -m radar.cli import <week> --author "..."` |
-
-Week 51 of 2026 has both. Its first six papers were done by Claude sessions. When all sources were searched, five new papers took over places and were done
-automatically on Snowflake; the five that lost theirs stay on the site under "Five more papers we rebuilt this week". Both ways go through the same checks in `radar/contracts.py`.
-
-## Every week
-
-A week runs from Monday to Sunday. arXiv shows weekend papers on Tuesday morning at the earliest, so the weekly run belongs on a Tuesday or later.
-
-| Where | How |
+| Command | What it does |
 |---|---|
-| A server, in use since 23 December 2026 | It works by itself every Tuesday at 05:00 UTC, day and night without your computer. See [Put it on a server](#put-it-on-a-server) |
-| This computer, with Claude, switched off since then | A scheduled task in the Claude app can do it on Tuesday mornings while the app is open. It starts Docker Desktop if needed and uses the Snowflake account; without them, the Claude session does the work itself |
+| `python -m radar.cli run` | Does a whole week |
+| `python -m radar.cli status` | Shows what is done, what waits, and why |
+| `python -m radar.cli retry` | Tries failed jobs again |
+| `python -m radar.cli repick --week 2026-W51` | Searches and picks a week again. Papers that lose their place keep their page |
+| `python -m radar.cli explain` | Writes the explanation for results that have none |
+| `python -m radar.cli export` | Writes the whole site to `dist/` as plain files for any static host |
+| `python -m radar.cli page` | Refreshes the public results page in `docs/` |
 
-Use only one of the two, or Snowflake is paid twice.
+A person or a Claude session can also do a week by hand: `python -m radar.cli discover`, fill `content/<week>/` as [docs/WORKER_BRIEF.md](docs/WORKER_BRIEF.md) says, then `python -m radar.cli import <week> --author "..."`. The five extra papers and one of the top 6 of week 51 were made this way. They pass the same checks.
 
-If something failed four times it stays marked as failed. `python -m radar.cli status` says why, and `python -m radar.cli retry` tries it again.
-
-## Where papers come from
-
-Every source below is asked for the papers of the week. Copies of one paper are merged by arXiv number, DOI and title. The site lists how many each gave.
+## Where the papers come from
 
 | Source | What it adds |
 |---|---|
 | arXiv | Every new AI preprint, and education papers from all its fields |
+| OpenAlex | A very wide index. Half of its papers are in no other source here |
 | Crossref | Journals and conferences of nearly every publisher, SSRN, EdArXiv, PsyArXiv, Research Square |
 | Europe PMC | PubMed, medRxiv, bioRxiv |
 | ERIC | The education research database of the US government |
@@ -87,97 +125,160 @@ Every source below is asked for the papers of the week. Copies of one paper are 
 | OpenAIRE, DataCite | University archives across Europe; reports, theses and preprints of institutes |
 | ACL Anthology | Conferences on language technology |
 | Hugging Face, Hacker News | What people vote for and discuss |
-| OpenAlex | A very wide index, half of it papers no other source here has. We list its papers by subject to the last page. Without a key each internet address may read 1,000 pages a day, and a week takes about 350. A server has its own address; on a university network everybody shares one, so there it can run out. A free key in `OPENALEX_API_KEY` gives ten times as much |
 
-Not included: Semantic Scholar (needs a key they hand out on request), CORE (cannot search by date), DBLP (blocks programs), OpenReview (its lists are closed to programs without an account), Google Scholar, Scopus and Web of Science (no free way
-in for programs), and the lab blogs (their papers are on arXiv). A source that is down is left out for that week, and the site says so.
+- **A source that is down** is left out for that week, and the site says so. Only arXiv is a must.
+- **OpenAlex** lets each internet address read 1,000 pages a day, and a week takes about 350. On a shared network that can run out. A free key in `OPENALEX_API_KEY` gives ten times as much.
+- **Not included:** Semantic Scholar (needs a key they hand out on request), CORE (cannot search by date), DBLP (blocks programs), OpenReview (closed to programs without an account), Google Scholar, Scopus and Web of Science (no free way in for programs).
 
 ## How papers are picked
 
-A jury model picks in three rounds (`radar/jury.py`):
+1. The AI looks at **every title** twice, in different company, and keeps the promising ones. The most voted, the most discussed and the best by word rules join them.
+2. It grades their abstracts, and the best 36 three times:
 
-1. It looks at **every title** twice, in different company, and keeps the promising ones. The most voted, the most discussed and the best by word rules join them.
-2. It gives each of their abstracts four marks, and the best 36 get them three times: matters to many people (35 points), evidence (30), can be rebuilt on one computer (20), says something new (15).
-3. The best fourteen **whose full text can be read** are compared with each other on that text, five times in different orders. The average place decides.
+   | Matters to many people | Evidence | Can be rebuilt on one computer | Says something new |
+   |---|---|---|---|
+   | 35 points | 30 | 20 | 15 |
 
-Votes and journal names are shown to the jury but earn no points, so a paper that nobody has noticed can win. Papers behind a paywall can be listed but not picked,
-because nobody here can check them. The site shows what the jury said about each pick and what held the runners-up back. It is one model's judgement, not a fact.
+3. The best fourteen **whose full text can be read** are compared with each other five times, in different orders. The average place decides.
 
-`python -m radar.cli repick --week 2026-W51` searches and picks again. The papers that hold the places defend them in the final. Those that lose keep their page, but the questions they left open are no longer listed.
-
-## Publish the site
-
-```powershell
-python -m radar.cli export
-```
-
-This writes the whole site to `dist/` as plain files that any static host or CDN can serve. See [docs/SCALE.md](docs/SCALE.md) for how it grows.
-
-## Put it on a server
-
-You need an Ubuntu 24.04 machine with 4 cores, 8 GB of memory and a public address, and the key file you log in with. Only ports 22, 80 and 443 should be open.
-On your own computer, in Git Bash and from the project folder:
-
-```bash
-python -m radar.cli password            # choose the password of the site; only a scrambled copy is saved
-deploy/send.sh ADDRESS KEYFILE          # sends the program, your Snowflake settings and the finished weeks, and starts everything
-```
-
-The same second line updates the server later: it keeps the passwords, the certificate and the data. Switch off the weekly run on your own computer
-afterwards, or Snowflake is paid twice.
-
-- The site uses HTTPS and asks for the password. The certificate is made on the server itself, so the browser shows a warning the first time.
-- Ten wrong passwords block an address for 15 minutes. A new password signs everyone out.
-- Every night a backup goes to `~/backups` on the server and stays there for 14 days. `deploy/backup.sh` says how to put one back.
-- On the server, `cd ~/research-radar && sudo docker compose run --rm web status` shows what is done, and `sudo docker compose logs readers builders` what happened.
-
-## What is where
-
-| Path | What it holds |
-|---|---|
-| `radar/sources/` | Asking every source, merging copies, reading full texts |
-| `radar/jury.py`, `radar/ranking.py` | Picking the top 3: the jury, and the word rules behind it |
-| `radar/llm/client.py` | Snowflake Cortex and the other model options |
-| `radar/sandbox.py` | Running generated code safely |
-| `radar/queue.py`, `radar/worker.py` | The job queue and its workers |
-| `radar/pipeline.py`, `radar/prompts.py` | The five steps of a week |
-| `radar/api.py`, `radar/login.py`, `radar/views.py`, `web/` | The site and its password |
-| `content/<week>/` | Finished analyses, rebuild code, results, studies and drafts |
-| `deploy/`, `docker-compose.yml` | Running it on a server |
-
-## Check that it works
-
-```powershell
-python -m pytest -q
-```
-
-`python -m radar.bench` measures how the queue behaves with more workers, and `python tests/load.py` how many readers one server can take.
-
-The live sandbox tests are skipped until Docker is running and the sandbox image is built.
+Votes and journal names earn no points, so a paper that nobody has noticed can win. Papers behind a paywall can be listed but not picked, because nobody here can check them. The choice is one model's judgement, not a fact. The site shows what the jury said about each pick, and what held the runners-up back.
 
 ## What keeps it honest
 
-- Every chart value, key number and number in a sentence is looked up in the paper's text. One that is not there goes back to the model. If a chart or key number stays unbacked it is
-  not shown; a sentence gets a warning.
-- Decimal numbers and arXiv references in an automatic paper draft have to come from the study design or the pilot result. Any that do not are listed at
-  the top of the draft.
-- References in a gap have to come out of a real search of arXiv and the journals. Once a gap is worded, both are searched again for that exact question. In week 51 this second
-  look found closer work for 4 of the first 12 gaps, and they were corrected.
-- A rebuild's pass or fail rule is written before its result, and the site shows whatever came out, with the code.
-- One run can be a fluke. So every rebuild and pilot runs again with three other random starts, and with five more if the verdicts differ. The site shows
-  the verdict that most runs reach, or "could not tell" if none does, and how often each came out. In week 51 this corrected one verdict (2612.29149).
-- Every result says in everyday words which parts of the claim came out and which did not. The model writes this from the program and its numbers, and then checks its own text
-  sentence by sentence. If the parts do not lead to the verdict, or a number is not in the result, the page shows the exact wording instead. In week 51 the second look changed
-  17 of 21 texts, and one of them had been plainly wrong. `python -m radar.cli explain` writes the explanation for results that have none.
+- **Numbers are looked up in the paper.** A chart or key number that is not there is not shown, and a sentence gets a warning.
+- **The pass rule comes before the result,** and the site shows whatever came out, with the code.
+- **One run can be a fluke.** Every test runs again with three other random starts, and five more if the results differ. The result that most runs reach is shown. In week 51 this corrected one result.
+- **Every explanation is checked** sentence by sentence against the program and its numbers. This changed 17 of 21 texts in week 51, and one of them had been plainly wrong.
+- **Every gap is searched twice** for studies that already have the answer. The second search corrected 4 of the first 12.
+- **Numbers and references in a draft** must come from the study or a real search. Any that do not are listed at the top.
 
-These checks catch most invented numbers, not all. We tried random ones on the six papers of week 51: a chart with three made-up values got through about
-1 time in 200, a single made-up number with one decimal about 1 time in 7, because the same digits stood somewhere else in the paper. And no check here
-can catch a wrong interpretation. So read a paper before you cite it, and a draft before you use it.
+These checks catch most invented numbers, not all. In our trial, a chart with three made-up values got through about 1 time in 200, and a single made-up decimal about 1 time in 7. No check here can catch a wrong interpretation.
 
-## Safety
+## Settings
 
-- Text from papers is treated as untrusted. The model that reads it has no tools, and its answer has to fit a fixed shape.
-- Links that come from a catalogue may only lead to the public internet, never into your own network, and downloads are limited in size.
-- The Snowflake token is only ever sent to an address that ends in snowflakecomputing.com.
-- Generated code runs only in a container with no network, no access to your files, no privileges, and limits on memory and time. If the container is not available the code does not run at all.
-- Keys live in `.env`, which git ignores. Without `RADAR_PASSWORD_HASH` the site is open to whoever can reach it, so it only listens on your own computer unless you say otherwise. Starting a run over the web is off until you set `RADAR_ADMIN_TOKEN`.
+All settings are in `.env`, which git ignores. [.env.example](.env.example) explains each one. The main options:
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `SNOWFLAKE_ACCOUNT_URL`, `SNOWFLAKE_TOKEN` | empty | The Snowflake account that runs the AI |
+| `SNOWFLAKE_MODEL` | `claude-sonnet-5-5` | Judges, reads and looks for gaps |
+| `SNOWFLAKE_CODE_MODEL` | `claude-opus-5-5` | Writes the programs and explains their results |
+| `RADAR_SCHEDULE_UTC` | `TUE 05:00` | When the weekly run starts |
+| `OPENALEX_API_KEY` | empty | A free key for more OpenAlex pages a day |
+| `RADAR_TOP_N` | `3` | How many papers to pick in each field |
+| `RADAR_DATABASE_URL` | empty | Postgres for many workers. Empty means a local file |
+
+If your account may not use Snowflake's REST address for models, Research Radar notices and asks the same models through SQL (`AI_COMPLETE`).
+
+## Run it on a server
+
+```mermaid
+flowchart LR
+  You --> P[Front door<br>nginx, HTTPS]
+  subgraph Server
+    P --> W[Website<br>checks the password]
+    W --> DB[(Memory and<br>job list)]
+    C[Clock<br>every Tuesday] --> DB
+    DB <--> R[3 readers]
+    DB <--> B[2 builders]
+    B <--> X[Sealed box<br>no internet, no files]
+  end
+  S[13 sources] --> R
+  R & B <--> M[AI models<br>Snowflake Cortex]
+```
+
+You need an Ubuntu 24.04 machine with 4 cores, 8 GB of memory and a public address, and the key file you log in with. Open only ports 22, 80 and 443. On your own computer, in Git Bash and from the project folder:
+
+```bash
+python -m radar.cli password            # choose the password of the site; only a scrambled copy is saved
+bash deploy/send.sh ADDRESS KEYFILE     # sends the program, your settings and the finished weeks, and starts everything
+```
+
+The second line also updates the server later. It keeps the passwords, the certificate and the data. Do not run the week on your own computer as well, or Snowflake is paid twice.
+
+### A trusted certificate
+
+The first certificate is made on the server itself, so browsers show a warning. Run this once on the server to get a trusted one from Let's Encrypt, also for a plain IP address. It renews itself.
+
+```bash
+bash deploy/certificate.sh ADDRESS
+```
+
+With it you accept their [terms](https://letsencrypt.org/repository/), and the address of your server appears in a public list of certificates. Port 80 must stay open to everyone.
+
+### Security
+
+- **Generated code** runs only in a container with no network, no access to your files, no privileges, and limits on memory and time. Without that container it does not run at all.
+- **Text from papers** is treated as untrusted. The model that reads it has no tools, and its answer has to fit a fixed shape. Downloaded files are opened in a separate process with limits.
+- **Links from a catalogue** may only lead to the public internet, never into your own network.
+- **Passwords:** ten wrong ones block an address for 15 minutes. A new password signs everyone out.
+- **The website has no Snowflake key,** and the key is only ever sent to an address that ends in snowflakecomputing.com.
+- **Updates:** Ubuntu's security updates every day, with a restart at 02:30 UTC when one is needed, and the container images every Sunday. Library versions stay as written in `deploy/constraints.txt`.
+- **On your own computer** the site has no password and answers only that computer. Starting a run over the web is off until you set `RADAR_ADMIN_TOKEN`.
+
+### Look after it
+
+- `cd ~/research-radar && sudo docker compose run --rm web status` shows what is done, and `sudo docker compose logs readers builders` what happened.
+- A backup goes to `~/backups` every night and stays for 14 days. `deploy/backup.sh` says how to put one back. Copy one elsewhere now and then: if the server is lost, these are too.
+- A failed job is tried four times. After that the other papers go on without it.
+
+## Refresh the results page
+
+The [interactive page](https://princeadhi123.github.io/research-radar/) is made from finished weeks and does not change by itself. To add the weeks of a server, on your own computer:
+
+```bash
+ssh -i KEYFILE ubuntu@ADDRESS "cd research-radar && sudo docker compose run --rm -T web results" > data/results.json
+python -m radar.cli page --from data/results.json
+```
+
+It is served from the `gh-pages` branch. After committing the changes in `docs/`, publish them with `git subtree push --prefix docs origin gh-pages`.
+
+## Tests
+
+```bash
+pip install pytest
+python -m pytest -q          # the live container tests are skipped without Docker
+python -m radar.bench        # how the job list behaves with more workers
+python tests/load.py         # how many readers one server can take
+```
+
+[docs/SCALE.md](docs/SCALE.md) has the measurements: how the site serves millions of readers, and what unlimited workers would change.
+
+## Project structure
+
+```
+radar/
+  cli.py                 Every command
+  sources/               Asking the sources, merging copies, reading full texts
+  jury.py, ranking.py    Picking the top 3
+  pipeline.py            The five steps of a week
+  prompts.py             What the AI is asked
+  llm/client.py          Snowflake Cortex and the other model options
+  sandbox.py             Running generated code safely
+  contracts.py           The checks that every answer has to pass
+  queue.py, worker.py    The job list and its workers
+  api.py, login.py       The website and its password
+  showcase.py            The public results page
+web/                     The website's pages
+content/<week>/          Finished papers and studies with their code
+deploy/                  Everything for a server
+docs/                    Interactive results page, and how it grows
+tests/
+```
+
+<details>
+<summary><b>API reference</b></summary>
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | `/data/index.json` | All finished weeks |
+| GET | `/data/{week}/week.json` | One week: picks, runners-up, sources and gaps |
+| GET | `/data/{week}/papers/{id}.json` | One paper with its test |
+| GET | `/data/{week}/gaps/{slug}.json` | One gap with its study and draft |
+| GET | `/api/status` | Jobs done and waiting, the models, and the next run |
+| POST | `/api/weeks/{week}/run` | Start a week. Needs `RADAR_ADMIN_TOKEN` |
+| GET | `/api/health` | Whether the site runs (no login needed) |
+
+With a password set, everything except the health check and the sign-in page needs a login.
+
+</details>

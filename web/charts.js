@@ -69,14 +69,15 @@ function range(spec, zero) {
 }
 
 const tip = () => document.getElementById('tip');
-function hover(el, text) {
+export function hover(el, text) {
   const put = (x, y) => {
     const t = tip(); t.textContent = text; t.style.whiteSpace = 'pre-line'; t.hidden = false;
     const r = t.getBoundingClientRect();
     t.style.left = `${Math.max(8, Math.min(innerWidth - r.width - 8, x + 14))}px`;
     t.style.top = `${y + r.height + 24 > innerHeight ? y - r.height - 12 : y + 16}px`;
   };
-  el.setAttribute('tabindex', '0'); el.setAttribute('role', 'img'); el.setAttribute('aria-label', text.replace(/\n/g, ', '));
+  if (el.tagName !== 'a') { el.setAttribute('tabindex', '0'); el.setAttribute('role', 'img'); }
+  el.setAttribute('aria-label', text.replace(/\n/g, ', '));
   el.addEventListener('pointermove', e => put(e.clientX, e.clientY));
   el.addEventListener('pointerleave', () => { tip().hidden = true; });
   el.addEventListener('focus', () => { const r = el.getBoundingClientRect(); put(r.left + r.width / 2, r.top + r.height / 2); });

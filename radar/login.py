@@ -18,6 +18,7 @@ OPEN = {"/login", "/api/health", "/style.css", "/theme.js", "/icon.svg"}  # what
 _COST = {"n": 2 ** 15, "r": 8, "p": 1, "maxmem": 64 * 1024 * 1024}
 _wrong: dict[str, list[float]] = {}
 _lock = threading.Lock()
+_few = threading.BoundedSemaphore(4)  # one check takes 32 MB, so many at once could use up the memory
 
 
 def make_hash(password: str) -> str:
@@ -30,7 +31,8 @@ def _matches(password: str, stored: str) -> bool:
         kind, salt, want = stored.split(":")
         if kind != "scrypt":
             return False
-        return hmac.compare_digest(hashlib.scrypt(password.encode(), salt=bytes.fromhex(salt), **_COST), bytes.fromhex(want))
+        with _few:
+            return hmac.compare_digest(hashlib.scrypt(password.encode(), salt=bytes.fromhex(salt), **_COST), bytes.fromhex(want))
     except ValueError:
         return False
 

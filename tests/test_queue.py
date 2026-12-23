@@ -113,3 +113,22 @@ def test_many_workers_can_start_on_a_new_database(db):
     with ThreadPoolExecutor(12) as ex:
         made = list(ex.map(lambda i: queue.enqueue("analyse", {}, "same"), range(12)))
     assert sum(made) == 1
+
+
+def test_a_job_that_kills_its_worker_is_not_tried_for_ever(db):
+    queue.enqueue("a", {"paper": 1}, "k")
+    for n in range(1, 5):
+        job = queue.claim("w")
+        assert job.attempts == n and queue.give_up_dead() == []
+        age(job.id, leased_until=utcnow() - dt.timedelta(seconds=1))
+    assert queue.claim("w") is None
+    assert queue.give_up_dead() == [("a", {"paper": 1})] and queue.give_up_dead() == []
+    assert queue.counts() == {"a": {"failed": 1}} and queue.left() == 0
+
+
+def test_control_characters_do_not_reach_the_database(db):
+    queue.enqueue("a", {}, "k")
+    queue.fail(queue.claim("w"), "bad \x00\x1b[2J thing\nnext line")
+    from radar.db import Job, session_scope
+    with session_scope() as s:
+        assert s.query(Job).one().error == "bad [2J thing\nnext line"

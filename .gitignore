@@ -1,8 +1,11 @@
 .env
 *.env
+*.pem
+*.key
 data/
 dist/
 certs/
+acme/
 move/
 __pycache__/
 .pytest_cache/

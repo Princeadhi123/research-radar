@@ -38,7 +38,7 @@ PEOPLE = _rx("students?", "teachers?", "learners?", "educators?", "classrooms?",
 DISTILL = _rx("distill(?:ation|ing|ed)?", "mean-teacher", "teacher-student", "student-teacher", "on-policy distillation", "recursive teaching",
               "teacher forcing", "student models?", "teacher models?", "sample compression", "teacher hinting")
 
-NUMBERS = re.compile(r"(?:\d+(?:\.\d+)?\s?%)|(?:\bp\s?[<=]\s?0?\.\d+)|(?:\b[dg]\s?=\s?-?\d)|(?:\d+(?:\.\d+)?x\b)|(?:\d+(?:\.\d+)?\s?(?:pp|points?|percentage points)\b)", re.I)
+NUMBERS = re.compile(r"(?:(?<!\d)\d+(?:\.\d+)?\s?%)|(?:\bp\s?[<=]\s?0?\.\d+)|(?:\b[dg]\s?=\s?-?\d)|(?:(?<!\d)\d+(?:\.\d+)?x\b)|(?:(?<!\d)\d+(?:\.\d+)?\s?(?:pp|points?|percentage points)\b)", re.I)
 SAMPLE = re.compile(r"\b[nN]\s?=\s?\d+|\b\d[\d,]{1,}\s+(?:\w+\s+){0,3}(?:students?|participants?|teachers?|learners?|respondents?|undergraduates?|educators?|submissions?|essays?|problems?|tasks?|questions?|dialogues?|conversations?|interactions?|items?)\b", re.I)
 DESIGN = _rx("randomi[sz]ed", "controlled (?:trial|experiment|study)", "pre-?registered", "quasi-experimental", "field (?:study|experiment)", "crossover",
              "A/B test", "longitudinal", "pre-?tests?", "post-?tests?", "blinded", "inter-rater", "mixed-methods", "we audit", "nominal level", "ablations?", "benchmark", "empirical(?:ly)?", "we (?:evaluate|measure|audit)", "causal")

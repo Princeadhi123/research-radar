@@ -13,7 +13,7 @@ WRITE = "import json,os\nopen(os.environ['RADAR_OUT'],'w').write(json.dumps({'v'
 
 def test_command_locks_everything_down():
     cmd = " ".join(sandbox.docker_command("n", SETTINGS))
-    for flag in ("--network none", "--read-only", "--cap-drop ALL", "no-new-privileges", "--user 65534:65534", "--pids-limit", "--memory-swap 256m", "--pull never"):
+    for flag in ("--network none", "--read-only", "--cap-drop ALL", "no-new-privileges", "--user 65534:65534", "--pids-limit", "--memory-swap 256m", "--pull never", "--log-driver none"):
         assert flag in cmd
     assert "-v " not in cmd and "--mount" not in cmd and "docker.sock" not in cmd
 
@@ -54,3 +54,27 @@ def test_endless_script_is_stopped():
 def test_each_run_gets_its_own_seed():
     code = "import os\n" + WRITE % "int(os.environ['RADAR_SEED'])"
     assert [sandbox.run_code(code, SETTINGS, seed=s).result["v"] for s in (101, 102)] == [101, 102]
+
+
+@live
+def test_a_flood_of_output_is_cut_off():
+    around = "import os\nwhile True: os.write(os.open('/proc/1/fd/1', os.O_WRONLY), b'x' * 1_000_000)"  # past the runner, straight to the worker
+    r = sandbox.run_code(around, SETTINGS)
+    assert not r.ok and "printed too much" in r.log and len(r.log) < 9_000
+
+
+@live
+def test_the_box_ends_by_itself_when_its_worker_is_gone():
+    import subprocess
+    import time
+    cmd = sandbox.docker_command("radar-test-orphan", replace(SETTINGS, sandbox_timeout=-10))  # its own limit is 15 seconds later
+    p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    p.stdin.write(b"while True: pass")
+    p.stdin.close()
+    time.sleep(3)
+    p.kill()
+    seen = lambda: subprocess.run(["docker", "ps", "-q", "--filter", "name=radar-test-orphan"], capture_output=True, text=True).stdout.strip()
+    end = time.monotonic() + 25
+    while seen() and time.monotonic() < end:
+        time.sleep(1)
+    assert not seen()

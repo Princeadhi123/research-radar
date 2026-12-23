@@ -19,7 +19,7 @@ from sqlalchemy.orm import joinedload
 from . import evidence, jury, prompts, queue, ranking, sandbox
 from .config import get_settings
 from .contracts import AnalysisBody, BuildResult, GapBody, Plain
-from .db import Analysis, Build, Gap, Paper, Search, session_scope
+from .db import Analysis, Build, Gap, Paper, Search, printable, session_scope
 from .llm.client import ModelUnavailable, ask, get_provider
 from .sources import everywhere
 from .sources.feeds import parse_arxiv
@@ -149,14 +149,14 @@ def _paper(pid: int) -> Paper:
 
 def _data(x) -> str:
     """JSON for a prompt, without anything that could close the tag it is put in."""
-    return re.sub(r"</?[a-z]+>", "", json.dumps(x))
+    return json.dumps(x).replace("</", "< /")
 
 
 def _paper_block(p: Paper, chars: int) -> str:
     text = fetch_fulltext(p.arxiv_id, p.links, p.title)
     if len(text) > chars:  # keep the start and the end: set-up and method first, results and limits last
         text = text[: chars * 2 // 3] + "\n[...]\n" + text[-chars // 3:]
-    return f"<paper id={p.arxiv_id!r} title={p.title!r}>\n{text.replace('</paper>', '')}\n</paper>"
+    return f"<paper id={p.arxiv_id!r} title={p.title!r}>\n{text.replace('</', '< /')}\n</paper>"
 
 
 def do_analyse(payload: dict) -> None:
@@ -178,7 +178,7 @@ def write_and_run(model, task: str, tries: int = 3) -> tuple[str, dict | None, s
     code, log, user = "", "", task
     for _ in range(tries):
         code = ask(model, Script, system, user, code=True,
-                   check=lambda s: [] if "RADAR_SEED" in s.code else ["code: it must take its seed from RADAR_SEED"]).code
+                   check=lambda s: [] if "RADAR_SEED" in s.code else ["code: it must take its seed from RADAR_SEED"]).code.replace("\x00", "")
         run = sandbox.run_code(code, seed=SEEDS[0])
         log = run.log
         if run.ok:
@@ -295,7 +295,7 @@ def give_up(kind: str, payload: dict, error: str) -> None:
     p = _paper(payload["paper_id"])
     if p.build is None:
         with session_scope() as s:
-            s.merge(Build(paper_id=p.id, status="failed", log=error[:4000]))
+            s.merge(Build(paper_id=p.id, status="failed", log=printable(error)[:4000]))
     maybe_start_gaps(p.week, p.stream)
 
 

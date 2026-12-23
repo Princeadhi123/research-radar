@@ -78,6 +78,9 @@ def work(threads: int = 1, kinds: list[str] | None = None, until_empty: bool = F
                     with lock:
                         tally[how] = tally.get(how, 0) + 1
                     continue
+                for kind, payload in queue.give_up_dead():
+                    log.error("%s %s failed: its worker died every time", kind, payload)
+                    give_up(kind, payload, "its worker died every time")
                 if until_empty and queue.left(kinds, patient) == 0:
                     return
             except Exception:

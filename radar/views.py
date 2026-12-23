@@ -6,7 +6,8 @@ from sqlalchemy.orm import joinedload
 
 from . import jury, ranking
 from .db import Analysis, Gap, Paper, Search, session_scope
-from .pipeline import GONE, STREAMS
+from .pipeline import GONE, KEEP, STREAMS
+from .sources.everywhere import SOURCES
 from .weeks import parse_week
 
 STREAM_NAMES = {"general": "General AI", "education": "AI in education"}
@@ -35,11 +36,16 @@ def _why(result: dict | None) -> dict:
     return {"because": plain and plain["why"], "agree": plain and [sum(x["agrees"] == "yes" for x in plain["parts"]), len(plain["parts"])]}
 
 
+def _found_in(p: Paper) -> list[str]:
+    """The sources that had this paper, by their short names."""
+    return [SOURCES[i][0].split(":")[0] for i in p.signals.get("sources") or [] if i in SOURCES]
+
+
 def _card(p: Paper) -> dict:
     a = p.analysis.body if p.analysis else None
     b = p.build.result if p.build and p.build.result else None
     return {"arxiv_id": p.arxiv_id, "title": p.title, "stream": p.stream, "place": p.selected, "score": p.score, "scores": p.scores,
-            "signals": {k: p.signals.get(k, 0) for k in ("upvotes", "stars", "hn")}, "venue": p.signals.get("venue", ""), "links": p.links, "published": p.published,
+            "signals": {k: p.signals.get(k, 0) for k in ("upvotes", "stars", "hn")}, "venue": p.signals.get("venue", ""), "found_in": _found_in(p), "links": p.links, "published": p.published,
             "headline": a and a["headline"], "verdict": b and b["verdict"], "chart": b and lead_chart(b["charts"]),
             "build_status": p.build.status if p.build else "waiting"} | _why(b)
 
@@ -75,7 +81,8 @@ def week(name: str) -> dict | None:
     for stream in STREAMS:
         mine, search = [p for p in papers if p.stream == stream], searches.get(stream)
         out.append({"id": stream, "name": STREAM_NAMES[stream], "considered": search.papers if search else len(mine),
-                    "sources": search.sources if search else [], "jury": search.jury if search else "",
+                    "finalists": sum(bool(p.signals.get("places")) and p.rank <= KEEP for p in mine),      # further down are finalists of an earlier pick
+                    "sources": [x | {"top": sum(x["id"] in (p.signals.get("sources") or []) for p in mine if p.selected)} for x in search.sources] if search else [], "jury": search.jury if search else "",
                     "papers": [_card(p) for p in sorted((p for p in mine if p.selected), key=lambda p: p.selected)],
                     "earlier": [_card(p) for p in mine if not p.selected and p.analysis],
                     "passed": [{"arxiv_id": p.arxiv_id, "title": p.title, "score": p.score, "held_back": _held_back(p), "venue": p.signals.get("venue", ""),

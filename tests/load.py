@@ -64,7 +64,7 @@ def main(seconds: float) -> None:
         st = next(s for s in w["streams"] if s["gaps"])
         paths = [f"/data/{week}/week.json", f"/data/{week}/papers/{st['papers'][0]['arxiv_id']}.json", f"/data/{week}/gaps/{st['gaps'][0]['slug']}.json"]
         got = {p: fetch(p) for p in paths}
-        files = sum(len(fetch(p)[0]) for p in ("/", "/style.css", "/app.js", "/charts.js"))
+        files = sum(len(fetch(p)[0]) for p in ("/", "/style.css", "/app.js", "/charts.js", "/how.js"))
         print("compressed sizes in KB:", {p.rsplit("/", 1)[1][:28]: round(len(b) / 1024, 1) for p, (b, _) in got.items()}, "site files", round(files / 1024, 1))
         args = [sys.executable, __file__, "client", str(seconds), json.dumps(paths), json.dumps({p: e for p, (_, e) in got.items()})]
         procs = [subprocess.Popen(args, stdout=subprocess.PIPE, text=True) for _ in range(2)]

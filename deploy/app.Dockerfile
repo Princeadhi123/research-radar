@@ -1,7 +1,7 @@
 FROM python:3.12-slim
 WORKDIR /app
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+COPY requirements.txt deploy/constraints.txt ./
+RUN pip install --no-cache-dir -r requirements.txt -c constraints.txt && pip check && pip uninstall -y -q --root-user-action=ignore pip
 COPY radar radar
 COPY web web
 COPY content content

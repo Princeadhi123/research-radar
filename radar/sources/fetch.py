@@ -65,7 +65,7 @@ def get_open(url: str, limit: int = 30_000_000, timeout: float = 45.0) -> bytes:
         if at.scheme not in ("http", "https") or at.port not in (None, 80, 443) or at.username or not at.hostname or not _public(at.hostname):
             raise ValueError("not a public web address")
         _take_turn(url)
-        with httpx.stream("GET", url, headers=HEADERS, timeout=timeout) as r:
+        with httpx.stream("GET", url, headers=HEADERS | {"Accept-Encoding": "identity"}, timeout=timeout) as r:
             stream = r.extensions.get("network_stream")
             peer = stream.get_extra_info("server_addr") if stream else None
             if peer and not ipaddress.ip_address(peer[0].split("%")[0]).is_global:
@@ -74,8 +74,10 @@ def get_open(url: str, limit: int = 30_000_000, timeout: float = 45.0) -> bytes:
                 url = urljoin(url, r.headers.get("location", ""))
                 continue
             r.raise_for_status()
+            if r.headers.get("content-encoding", "identity").strip().lower() not in ("", "identity"):
+                raise ValueError("packed although we asked for it plain")  # a kilobyte can unpack to gigabytes
             data, end = bytearray(), time.monotonic() + 120
-            for part in r.iter_bytes():
+            for part in r.iter_raw():
                 data += part
                 if len(data) > limit or time.monotonic() > end:
                     raise ValueError("the file is too large or too slow")

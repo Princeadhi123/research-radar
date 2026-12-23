@@ -19,3 +19,12 @@ def parse_week(week: str) -> tuple[dt.date, dt.date]:
         raise ValueError(f"week must look like 2026-W51, got {week!r}")
     start = dt.date.fromisocalendar(int(m[1]), int(m[2]), 1)
     return start, start + dt.timedelta(days=6)
+
+
+def next_run(spec: str, now: dt.datetime) -> dt.datetime:
+    """'TUE 05:00' -> the next Tuesday 05:00 UTC strictly after `now`."""
+    day, clock = spec.split()
+    hour, minute = map(int, clock.split(":"))
+    ahead = (["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"].index(day.upper()) - now.weekday()) % 7
+    t = (now + dt.timedelta(days=ahead)).replace(hour=hour, minute=minute, second=0, microsecond=0)
+    return t if t > now else t + dt.timedelta(days=7)

@@ -10,7 +10,7 @@ import random
 from sqlalchemy import and_, delete, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 
-from .db import Job, session_scope, utcnow
+from .db import Job, printable, session_scope, utcnow
 
 LEASE = dt.timedelta(minutes=5)
 
@@ -26,7 +26,7 @@ def enqueue(kind: str, payload: dict, key: str, priority: int = 0, url: str | No
 
 
 def claim_statement(dialect: str, worker: str, kinds: list[str] | None, now: dt.datetime):
-    ready = or_(and_(Job.status == "queued", Job.run_after <= now), and_(Job.status == "running", Job.leased_until < now))
+    ready = or_(and_(Job.status == "queued", Job.run_after <= now), and_(Job.status == "running", Job.leased_until < now, Job.attempts < Job.max_attempts))
     pick = select(Job.id).where(ready).order_by(Job.priority.desc(), Job.id).limit(1)
     if kinds:
         pick = pick.where(Job.kind.in_(kinds))
@@ -42,6 +42,15 @@ def claim(worker: str, kinds: list[str] | None = None, url: str | None = None) -
     with session_scope(url) as s:
         got = s.execute(claim_statement(s.bind.dialect.name, worker, kinds, utcnow())).scalar()
         return s.get(Job, got) if got else None
+
+
+def give_up_dead(url: str | None = None) -> list[tuple[str, dict]]:
+    """Jobs whose worker died on the last attempt. Nobody was left to report it, and without this they would be tried, and paid for, for ever."""
+    with session_scope(url) as s:
+        rows = s.execute(update(Job).where(Job.status == "running", Job.leased_until < utcnow(), Job.attempts >= Job.max_attempts)
+                         .values(status="failed", error="its worker died every time", leased_until=None, finished_at=utcnow())
+                         .returning(Job.kind, Job.payload).execution_options(synchronize_session=False))
+        return [tuple(r) for r in rows]
 
 
 def _mine(job: Job):
@@ -68,6 +77,7 @@ def finish(job: Job, url: str | None = None) -> bool:
 
 
 def fail(job: Job, error: str, url: str | None = None) -> bool:
+    error = printable(error)
     if job.attempts >= job.max_attempts:
         return _set(job, url, status="failed", error=error[:4000], leased_until=None, finished_at=utcnow())
     wait = min(3600, 30 * 2 ** (job.attempts - 1)) * (0.75 + random.random() / 2)
@@ -76,7 +86,7 @@ def fail(job: Job, error: str, url: str | None = None) -> bool:
 
 def block(job: Job, reason: str, url: str | None = None) -> bool:
     """Something a person has to set up (a model, Docker). Does not use up an attempt."""
-    return _set(job, url, status="blocked", error=reason[:4000], leased_until=None, attempts=Job.attempts - 1)
+    return _set(job, url, status="blocked", error=printable(reason)[:4000], leased_until=None, attempts=Job.attempts - 1)
 
 
 def release_blocked(kinds: list[str], url: str | None = None) -> int:

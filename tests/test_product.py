@@ -102,7 +102,7 @@ def test_a_search_that_finds_next_to_nothing_is_widened(monkeypatch):
     assert len(pipeline.related_work(["one two", "?!", "five six"])) == 2
     assert asked == ["all:one AND all:two", "(abs:one OR abs:two) AND (cat:cs.* OR cat:stat.* OR cat:physics.ed-ph)", "all:five AND all:six"]
     assert journals == ["one two", "five six"]
-    assert pipeline._data(pipeline.related_work(["x"])).count("<") == 0    # an abstract cannot close the tag it is put in
+    assert pipeline._data(pipeline.related_work(["x"])).count("</") == 0   # an abstract cannot close the tag it is put in
 
 
 def test_readers_get_papers_gaps_and_caching(web):
@@ -237,6 +237,35 @@ def test_status_never_gives_reasons_away(web):
     queue.block(queue.claim("w"), "Snowflake refused: account ACME-123")
     r = web.get("/api/status")
     assert r.json()["jobs"]["build"]["blocked"] == 1 and "ACME" not in r.text
+    assert r.json()["models"] is None and r.json()["next_run"] is None      # no model set up, and no clock outside the server
+
+
+def test_status_names_the_models_and_the_next_run_but_no_account(db, monkeypatch):
+    from fastapi.testclient import TestClient
+    from radar import api
+    for k, v in {"SNOWFLAKE_ACCOUNT_URL": "https://acme-123.snowflakecomputing.com", "SNOWFLAKE_TOKEN": "made-up", "SNOWFLAKE_MODEL": "claude-sonnet-9-1",
+                 "SNOWFLAKE_CODE_MODEL": "claude-opus-9-1", "RADAR_BEHIND_PROXY": "1", "RADAR_SCHEDULE_UTC": "TUE 05:00"}.items():
+        monkeypatch.setenv(k, v)
+    r = TestClient(api.app).get("/api/status")
+    x = r.json()
+    assert x["models"] == {"reads": "Snowflake Cortex (claude-sonnet-9-1)", "codes": "Snowflake Cortex (claude-opus-9-1)"}
+    at = dt.datetime.fromisoformat(x["next_run"])
+    assert at.weekday() == 1 and at.hour == 5 and at.utcoffset() == dt.timedelta(0) and "acme" not in r.text and "made-up" not in r.text
+
+
+def test_the_page_about_the_site_tells_the_truth():
+    """How it runs says how many, how long and how often. When one of these changes in the code, this points at the sentence."""
+    from radar import jury, pipeline
+    from radar.config import ROOT, Settings
+    from radar.db import Job
+    page, compose = (ROOT / "web" / "how.js").read_text("utf-8"), (ROOT / "docker-compose.yml").read_text("utf-8")
+    facts = [(jury.ROUNDS == 5, "compared five times"), (len(pipeline.SEEDS) == 9, "Four runs, each with another random start. If they disagree, five more."),
+             (pipeline.write_and_run.__defaults__ == (3,), "It has three tries."), (Job.__table__.c.max_attempts.default.arg == 4, "tried up to four times"),
+             ((Settings().sandbox_timeout, Settings().sandbox_memory) == (180, "2g"), "2 GB of memory and three minutes"), (Settings().schedule_utc.startswith("TUE"), "every Tuesday"),
+             ('"discover,analyse,gaps", "--workers", "3"' in compose, "Three work at the same time"), ('"build,pilot", "--workers", "2"' in compose, "Two work at the same time"),
+             ("-mtime +14" in (ROOT / "deploy" / "backup.sh").read_text("utf-8"), "kept for 14 days")]
+    for true, says in facts:
+        assert true and says in page, says
 
 
 def test_pages_are_built_once_and_sent_compressed(web, monkeypatch):
@@ -336,7 +365,12 @@ def test_a_script_that_ignores_the_seed_is_sent_back(monkeypatch):
 def test_the_week_says_where_we_looked_and_why_a_paper_won(web):
     st = web.get("/data/2026-W51/week.json").json()["streams"][0]
     assert (st["considered"], st["jury"], [x["found"] for x in st["sources"]]) == (5, "fake", [5, 0])
+    assert st["finalists"] == 5
     assert st["sources"][1]["problem"] and st["passed"][0]["held_back"] == "Small sample."
+    from radar import views
+    from radar.db import Paper
+    paper = Paper(signals={"sources": ["crossref", "openalex", "gone-by-now"]})
+    assert views._found_in(paper) == ["Crossref", "OpenAlex"] and views._found_in(Paper(signals={})) == [] and all("found_in" in x for x in st["papers"])
     p = web.get(f"/data/2026-W51/papers/{st['papers'][0]['arxiv_id']}.json").json()
     assert p["why"] == "Because of general paper 1." and p["places"] == [1] * 5 and set(p["weights"]) == set(p["scores"])
 
@@ -490,3 +524,84 @@ def test_secrets_for_the_server_never_reach_a_screen(monkeypatch, tmp_path):
     out = subprocess.run([sys.executable, "-m", "radar.settings_for_server"], capture_output=True, text=True, cwd=Path(cli.__file__).parent.parent,
                          env={**__import__("os").environ, "RADAR_SNOWFLAKE_ENV": str(env), "SNOWFLAKE_ACCOUNT_URL": "", "SNOWFLAKE_TOKEN": ""}).stdout
     assert "SNOWFLAKE_TOKEN=tok\n" in out and "OTHER" not in out
+
+
+def test_the_server_is_pinned_and_the_website_has_no_key():
+    """A rebuild may not change library versions by itself, and a break-in at the website may not find the Snowflake key."""
+    import re
+
+    from radar.config import ROOT
+    name = lambda line: re.split(r"[\[<>=! ;]", line)[0].lower()
+    pins = {name(x): x for x in (ROOT / "deploy" / "constraints.txt").read_text("utf-8").splitlines() if x and not x.startswith("#")}
+    assert all("==" in x for x in pins.values())
+    assert {name(x) for x in (ROOT / "requirements.txt").read_text("utf-8").splitlines() if x} <= set(pins)
+    compose = (ROOT / "docker-compose.yml").read_text("utf-8")
+    web = compose.split("\n  web:")[1].split("\n  proxy:")[0]
+    assert "SNOWFLAKE_TOKEN: not-given-to-the-website" in web and "read_only: true" in web
+    assert compose.count("ports:") == 1 and compose.count("docker.sock:/var/run") == 1
+
+
+def test_a_result_with_strange_numbers_or_endless_labels_is_refused():
+    from pydantic import ValidationError
+
+    from radar.contracts import BuildResult
+    BuildResult.model_validate(RESULT)
+    metric, point = RESULT["metrics"][0], {"x": "L" * 5_000, "y": 1.0}
+    for bad in ({"metrics": [metric | {"value": float("nan")}]}, {"runtime_s": float("inf")}, {"differences": ["d" * 5_000]},
+                {"charts": [RESULT["charts"][0] | {"series": [{"name": "s", "points": [point]}]}]}):
+        with pytest.raises(ValidationError):
+            BuildResult.model_validate(RESULT | bad)
+
+
+def test_the_host_header_does_not_open_the_door(web, monkeypatch):
+    from radar import login
+    monkeypatch.setenv("RADAR_PASSWORD_HASH", login.make_hash("test-only-password"))
+    monkeypatch.setenv("RADAR_SESSION_KEY", "test-only-key")
+    for host in ("x/login?", "x/style.css?", "x/api/health#"):
+        assert web.get("/data/index.json", headers={"Host": host}).status_code in (400, 401), host
+
+
+def test_a_trusted_certificate_can_be_fetched_and_renewed():
+    from radar.config import ROOT
+    read = lambda name: (ROOT / name).read_text("utf-8")
+    plain = read("deploy/nginx.conf").split("listen 443")[0]
+    assert "location ^~ /.well-known/acme-challenge/" in plain and "root /acme;" in plain and "return 301 https://" in plain
+    assert "./acme:/acme:ro" in read("docker-compose.yml")
+    script = read("deploy/certificate.sh")
+    assert "--deploy-hook" in script and "nginx -s reload" in script and "--preferred-profile shortlived" in script
+    assert "if [ ! -s certs/server.crt ]" in read("deploy/setup.sh")  # an update keeps the certificate that is there
+
+
+def test_the_public_page_shows_every_finished_test(tmp_path):
+    from radar import showcase
+    from radar.config import ROOT
+    chart = {"title": "t", "kind": "bar", "x_label": "", "y_label": "", "unit": "", "series": [{"name": "a", "points": [{"x": "b", "y": 1}]}], "source": "s", "note": "</script>"}
+    result = {"verdict": "partly", "plain": {"why": "Half came out.", "parts": [{"says": "A & B", "saw": "yes", "agrees": "yes"}, {"says": "C", "saw": "no", "agrees": "no"}]},
+              "repeats": {"partly": 4}, "charts": [chart], "seed": 1}
+    paper = {"arxiv_id": "1", "title": "T", "headline": "A < B", "place": 1, "links": {"abs": "https://arxiv.org/abs/1"}, "venue": ""}
+    stream = {"id": "general", "name": "General AI", "considered": 9, "finalists": 2, "sources": [{"name": "arXiv: all", "found": 9}], "papers": [paper, {**paper, "arxiv_id": "2"}],
+              "earlier": [], "gaps": [{"slug": "g", "title": "G", "question": "Q?", "from": [{"arxiv_id": "1"}]}]}
+    docs = {"index.json": {"weeks": [{"week": "2026-W51"}]}, "2026-W51/week.json": {"from": "2026-12-14", "to": "2026-12-20", "streams": [stream]},
+            "2026-W51/papers/1.json": {"build": {"result": result}}, "2026-W51/papers/2.json": {"build": None}, "2026-W51/gaps/g.json": {"study": {"result": result}}}
+    assert showcase.write(docs, tmp_path) == 1
+    data = (tmp_path / "data.js").read_text("utf-8")
+    week = json.loads(data.removeprefix("window.RADAR=").removesuffix(";\n"))["weeks"][0]
+    assert [p["id"] for p in week["papers"]] == ["1"] and week["studies"][0]["from"] == ["1"] and "</script" not in data
+    assert "A &lt; B" in (tmp_path / "results-dark.svg").read_text("utf-8") and "1 of 2 parts agree" in (tmp_path / "results-light.svg").read_text("utf-8")
+    assert "export " not in (tmp_path / "charts.js").read_text("utf-8")
+    assert (ROOT / "docs" / "charts.js").read_text("utf-8") == (tmp_path / "charts.js").read_text("utf-8"), "run: python -m radar.cli page"
+
+
+def test_an_empty_setting_means_the_default(monkeypatch):
+    from radar.config import Settings
+    monkeypatch.setenv("RADAR_DATABASE_URL", "")
+    monkeypatch.setenv("RADAR_TOP_N", "")
+    assert Settings().database_url.startswith("sqlite:///") and Settings().top_n == 3
+
+
+def test_a_fresh_copy_makes_its_own_data_folder(tmp_path):
+    from radar.db import get_engine
+    engine = get_engine(f"sqlite:///{(tmp_path / 'data' / 'radar.db').as_posix()}")
+    with engine.connect():
+        assert (tmp_path / "data").is_dir()
+    engine.dispose()

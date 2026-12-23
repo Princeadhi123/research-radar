@@ -3,17 +3,17 @@ and nothing reaches the site without passing these checks."""
 from __future__ import annotations
 
 import math
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 class Strict(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
 
 
 class Point(Strict):
-    x: str | float
+    x: Annotated[str, Field(max_length=120)] | float
     y: float
     lo: float | None = None  # interval ends, when there is an interval
     hi: float | None = None
@@ -91,7 +91,7 @@ class BuildResult(Strict):
     """What a rebuild script writes to result.json."""
     claim: str = Field(max_length=400, description="The claim from the paper that was tested")
     built: str = Field(max_length=900, description="What the script actually does")
-    differences: list[str] = Field(min_length=1, max_length=8, description="How this differs from the paper")
+    differences: list[Annotated[str, Field(max_length=600)]] = Field(min_length=1, max_length=8, description="How this differs from the paper")
     verdict: Literal["supports", "partly", "contradicts", "inconclusive"]
     verdict_reason: str = Field(max_length=700)
     metrics: list[Metric] = Field(min_length=1, max_length=12)

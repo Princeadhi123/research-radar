@@ -11,6 +11,11 @@ if ! docker compose version >/dev/null 2>&1; then
   sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq docker.io docker-compose-v2 docker-buildx fail2ban unattended-upgrades openssl >/dev/null
   sudo systemctl enable --now docker fail2ban >/dev/null 2>&1
 fi
+# Ubuntu installs security updates by itself every day. Some need a restart: at 02:30 UTC, well before the weekly run.
+printf 'Unattended-Upgrade::Automatic-Reboot "true";\nUnattended-Upgrade::Automatic-Reboot-Time "02:30";\n' | sudo install -m 644 /dev/stdin /etc/apt/apt.conf.d/52radar
+# Only with the key, never as root.
+printf 'PasswordAuthentication no\nKbdInteractiveAuthentication no\nPermitRootLogin no\nX11Forwarding no\n' | sudo install -m 644 /dev/stdin /etc/ssh/sshd_config.d/10-radar.conf
+sudo sshd -t && sudo systemctl try-reload-or-restart ssh
 
 echo "== 2. Secrets (made here, never shown)"
 touch .env; chmod 600 .env
@@ -29,9 +34,14 @@ if [ ! -s certs/server.crt ]; then
   openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 825 -subj "/CN=$address" -addext "subjectAltName=$name" \
     -keyout certs/server.key -out certs/server.crt 2>/dev/null
 fi
+# The proxy has no right to read other users' files, so these belong to its own user.
+sudo chown -R root:root certs; sudo chmod 755 certs; sudo chmod 644 certs/server.crt; sudo chmod 600 certs/server.key
+
+mkdir -p acme; chmod 755 acme
 
 echo "== 4. Build (the first time takes a few minutes)"
-sudo docker compose build -q
+sudo docker compose pull -q db proxy || echo "Docker Hub is busy: keeping the images that are here"
+sudo docker compose build -q --pull || sudo docker compose build -q
 
 echo "== 5. Data"
 sudo docker compose up -d --wait db
@@ -50,7 +60,13 @@ echo "== 7. A backup every night, kept for 14 days"
 mkdir -p ~/backups
 printf '#!/bin/sh\n%s/deploy/backup.sh\n' "$PWD" | sudo tee /etc/cron.daily/radar-backup >/dev/null
 sudo chmod 755 /etc/cron.daily/radar-backup
-chmod 700 deploy/backup.sh && deploy/backup.sh
+chmod 700 deploy/backup.sh deploy/refresh.sh && deploy/backup.sh
+# Every Sunday: the security updates inside the containers.
+printf '#!/bin/sh\n%s/deploy/refresh.sh\n' "$PWD" | sudo tee /etc/cron.weekly/radar-refresh >/dev/null
+sudo chmod 755 /etc/cron.weekly/radar-refresh
 
 sudo docker compose ps --format 'table {{.Service}}\t{{.Status}}'
+curl -skf -o /dev/null --retry 5 --retry-all-errors "https://localhost/api/health" || { echo "The site does not answer: sudo docker compose logs proxy web"; exit 1; }
+openssl x509 -in certs/server.crt -noout -issuer | grep -q "Let's Encrypt" ||
+  { echo "Self-made certificate. Its fingerprint, to compare with what the browser shows:"; openssl x509 -in certs/server.crt -noout -fingerprint -sha256; }
 echo "Ready: https://$address/"

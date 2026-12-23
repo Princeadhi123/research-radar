@@ -24,7 +24,7 @@ for _k, _v in _read_dotenv(ROOT / ".env").items():
 
 
 def _env(name: str, default: str = "") -> str:
-    return os.environ.get(name, default)
+    return os.environ.get(name) or default  # a line left empty in .env means the default
 
 
 def _snowflake(*names: str) -> str:
