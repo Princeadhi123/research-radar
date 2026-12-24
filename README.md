@@ -63,7 +63,7 @@ Week 51 of 2026, papers from 14 to 20 December. 9,137 papers came in, 30 were fi
 - **Gaps to publish:** open questions with a study plan, a first small study and a paper draft
 - **How it runs:** a page that shows every step and every part of the machine
 - **Light and dark mode**, on computers and phones
-- **Looks after itself on a server:** weekly runs, nightly backups, security updates and a certificate that renews itself
+- **Looks after itself on a server:** weekly runs, nightly backups, security updates and a certificate that renews itself. After an outage it tries again, and the front page says when something is wrong
 
 ## Quick start
 
@@ -125,7 +125,7 @@ A person or a Claude session can also do a week by hand: `python -m radar.cli di
 | ACL Anthology | Conferences on language technology |
 | Hugging Face, Hacker News | What people vote for and discuss |
 
-- **A source that is down** is left out for that week, and the site says so. Only arXiv is a must.
+- **A source that is down** is left out for that week, and the site says so. Only arXiv is a must: if it is down, or sends only part of its list, the search is tried again later.
 - **OpenAlex** lets each internet address read 1,000 pages a day, and a week takes about 350. On a shared network that can run out. A free key in `OPENALEX_API_KEY` gives ten times as much.
 - **Not included:** Semantic Scholar (needs a key they hand out on request), CORE (cannot search by date), DBLP (blocks programs), OpenReview (closed to programs without an account), Google Scholar, Scopus and Web of Science (no free way in for programs).
 
@@ -140,13 +140,13 @@ A person or a Claude session can also do a week by hand: `python -m radar.cli di
 
 3. The best fourteen **whose full text can be read** are compared with each other five times, in different orders. The average place decides.
 
-Votes and journal names earn no points, so a paper that nobody has noticed can win. Papers behind a paywall can be listed but not picked, because nobody here can check them. The choice is one model's judgement, not a fact. The site shows what the jury said about each pick, and what held the runners-up back.
+Votes and journal names earn no points, so a paper that nobody has noticed can win. Papers behind a paywall can be listed but not picked, because nobody here can check them. A paper that was picked in one week is not picked again in another. The choice is one model's judgement, not a fact. The site shows what the jury said about each pick, and what held the runners-up back.
 
 ## What keeps it honest
 
 - **Numbers are looked up in the paper.** A chart or key number that is not there is not shown, and a sentence gets a warning.
 - **The pass rule comes before the result,** and the site shows whatever came out, with the code.
-- **One run can be a fluke.** Every test runs again with three other random starts, and five more if the results differ. The result that most runs reach is shown. In week 51 this corrected one result.
+- **One run can be a fluke.** Every test runs again with three other random starts, and five more if the results differ. The result that most runs reach is shown. In week 51 this corrected one result. The papers tested by hand that week ran 3 to 11 times.
 - **Every explanation is checked** sentence by sentence against the program and its numbers. This changed 17 of 21 texts in week 51, and one of them had been plainly wrong.
 - **Every gap is searched twice** for studies that already have the answer. The second search corrected 4 of the first 12.
 - **Numbers and references in a draft** must come from the study or a real search. Any that do not are listed at the top.
@@ -198,10 +198,10 @@ With it you accept their [terms](https://letsencrypt.org/repository/), and the a
 ### Security
 
 - **Generated code** runs only in a container with no network, no access to your files, no privileges, and limits on memory and time. Without that container it does not run at all.
-- **Text from papers** is treated as untrusted. The model that reads it has no tools, and its answer has to fit a fixed shape. Downloaded files are opened in a separate process with limits.
+- **Text from papers** is treated as untrusted. The model that reads it has no tools, and its answer has to fit a fixed shape. Downloaded files are opened in a separate process that has limits and no keys.
 - **Links from a catalogue** may only lead to the public internet, never into your own network.
 - **Passwords:** ten wrong ones block an address for 15 minutes. A new password signs everyone out.
-- **The website has no Snowflake key,** and the key is only ever sent to an address that ends in snowflakecomputing.com.
+- **The website and the clock have no Snowflake key,** and the key is only ever sent to an address that ends in snowflakecomputing.com.
 - **Updates:** Ubuntu's security updates every day, with a restart at 02:30 UTC when one is needed, and the container images every Sunday. Library versions stay as written in `deploy/constraints.txt`.
 - **On your own computer** the site has no password and answers only that computer. Starting a run over the web is off until you set `RADAR_ADMIN_TOKEN`.
 
@@ -209,7 +209,7 @@ With it you accept their [terms](https://letsencrypt.org/repository/), and the a
 
 - `cd ~/research-radar && sudo docker compose run --rm web status` shows what is done, and `sudo docker compose logs readers builders` what happened.
 - A backup goes to `~/backups` every night and stays for 14 days. `deploy/backup.sh` says how to put one back. Copy one elsewhere now and then: if the server is lost, these are too.
-- A failed job is tried four times within about two hours. After that the other papers go on without it. A failed search gets one more try a day, for four days.
+- A failed job is tried four times within about two hours. After that the other papers go on without it. A failed search, for papers or for gaps, gets one more try a day, for four days. A new study stops after three programs that do not work.
 - If the AI account refuses, for example because its credit has ended, the jobs wait and the front page says so. They go on by themselves when it works again.
 
 ## Refresh the results page
@@ -265,7 +265,7 @@ tests/
 | GET | `/data/{week}/week.json` | One week: picks, runners-up, sources and gaps |
 | GET | `/data/{week}/papers/{id}.json` | One paper with its test |
 | GET | `/data/{week}/gaps/{slug}.json` | One gap with its study and draft |
-| GET | `/api/status` | Jobs done and waiting, the models, and the next run |
+| GET | `/api/status` | Jobs done and waiting, the models, the next run, and whether the latest week is complete |
 | POST | `/api/weeks/{week}/run` | Start a week. Needs `RADAR_ADMIN_TOKEN` |
 | GET | `/api/health` | Whether the site runs (no login needed) |
 
