@@ -6,7 +6,7 @@ import pytest
 
 from radar.ranking import is_ai_in_education, score_all
 from radar.sources.feeds import is_stale, merge, parse_arxiv
-from radar.weeks import last_complete_week, parse_week
+from radar.weeks import due_week, last_complete_week, parse_week
 
 XML = """<feed xmlns="http://www.w3.org/2005/Atom" xmlns:arxiv="http://arxiv.org/schemas/atom"><entry><id>http://arxiv.org/abs/2612.00001v3</id>
 <title>Tutoring  with
@@ -273,3 +273,71 @@ def test_a_strange_abstract_cannot_stop_the_search():
     assert time.monotonic() - began < 2
     assert NUMBERS.findall("up 12.5% and 3x, by 4 points, p < .05") == ["12.5%", "3x", "4 points", "p < .05"]
     assert "</" not in _tidy("a <</paper>/paper> b") and "</" not in _data({"t": "<</paper>/paper>"})
+
+
+def test_a_restart_before_the_run_does_not_start_the_week_early():
+    tue = lambda h, m=0: dt.datetime(2026, 12, 29, h, m)
+    assert due_week("TUE 05:00", tue(2, 30)) == due_week("TUE 05:00", tue(4, 59)) == "2026-W51"
+    assert due_week("TUE 05:00", tue(5)) == due_week("TUE 05:00", dt.datetime(2027, 1, 4, 23)) == "2026-W52"
+
+
+def feed(first, n, total):
+    entry = "<entry><id>http://arxiv.org/abs/2612.%05dv1</id><title>T</title><summary>S</summary><published>2026-12-15T10:00:00Z</published></entry>"
+    return ('<feed xmlns="http://www.w3.org/2005/Atom" xmlns:o="http://a9.com/-/spec/opensearch/1.1/"><o:totalResults>%d</o:totalResults>' % total
+            + "".join(entry % i for i in range(first, first + n)) + "</feed>")
+
+
+def test_half_an_answer_from_arxiv_is_noticed(monkeypatch):
+    from types import SimpleNamespace as Answer
+    from radar.sources import feeds
+    monkeypatch.setattr(feeds.time, "sleep", lambda s: None)
+    calls = []
+
+    def answer(pages):
+        it = iter(pages)
+        def get(url, params, **k):
+            calls.append(params["start"])
+            return Answer(text=next(it))
+        return get
+    monkeypatch.setattr(feeds, "get", answer([feed(1, 10, 25), feed(0, 0, 0), feed(11, 4, 25), feed(11, 10, 25), feed(21, 5, 25)]))
+    assert len({p["arxiv_id"] for p in feeds.arxiv_list("q", 10, 1000, "ascending")}) == 25 and calls == [0, 10, 10, 10, 20]
+    monkeypatch.setattr(feeds, "get", answer([feed(1, 10, 25)] + [feed(0, 0, 25)] * 4))
+    with pytest.raises(RuntimeError):
+        feeds.arxiv_list("q", 10, 1000, "ascending")
+
+
+def test_if_arxiv_is_down_the_others_are_not_asked(monkeypatch):
+    from radar.sources import everywhere as e
+    asked = []
+    def down(week, stream):
+        raise RuntimeError("HTTP 429")
+    monkeypatch.setattr(e, "SOURCES", {"a": ("A", lambda w, s: asked.append(1) or []), "arxiv": ("arXiv", down)})
+    with pytest.raises(RuntimeError):
+        e.collect("2026-W51", "general")
+    assert not asked
+
+
+def test_come_back_tomorrow_is_not_asked_again_today(monkeypatch):
+    import httpx
+    from radar.sources import fetch
+    calls = []
+    def refuse(url, **k):
+        calls.append(url)
+        return httpx.Response(429, headers={"retry-after": "45000"}, request=httpx.Request("GET", url))
+    monkeypatch.setattr(fetch.httpx, "get", refuse)
+    with pytest.raises(httpx.HTTPStatusError):
+        fetch.get("https://example.org/x")
+    assert len(calls) == 1
+
+
+def test_only_web_addresses_become_links():
+    from radar.sources.feeds import web_only
+    assert web_only({"abs": "https://a.b/c", "pdf": "javascript:alert(1)", "code": "", "project": None, "x": "HTTP://a.b"}) == {"abs": "https://a.b/c", "x": "HTTP://a.b"}
+
+
+def test_the_process_that_opens_files_gets_no_secrets(monkeypatch):
+    from radar.sources import apart
+    for k in ("SNOWFLAKE_TOKEN", "RADAR_SESSION_KEY", "RADAR_PASSWORD_HASH", "RADAR_ADMIN_TOKEN", "POSTGRES_PASSWORD", "OPENALEX_API_KEY", "RADAR_DATABASE_URL"):
+        monkeypatch.setenv(k, "made-up")
+    env = apart._without_secrets()
+    assert {k for k, v in env.items() if v == "made-up"} == {"RADAR_DATABASE_URL"} and any(k.upper() == "PATH" for k in env)

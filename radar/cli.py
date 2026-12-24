@@ -12,7 +12,7 @@ from . import queue, sandbox, showcase, views
 from .config import ROOT, get_settings
 from .db import utcnow
 from .llm.client import USED, ModelUnavailable, get_provider
-from .weeks import last_complete_week, next_run
+from .weeks import due_week, last_complete_week, next_run
 
 
 def export(out: Path) -> int:
@@ -143,13 +143,15 @@ def main(argv: list[str] | None = None) -> int:
     elif a.cmd == "schedule":
         import time
         from .pipeline import start_week
-        start_week(last_complete_week())  # catch up if the machine was off; the dedupe key makes this harmless
+        spec = get_settings().schedule_utc
         while True:
-            at = next_run(get_settings().schedule_utc, utcnow())
+            start_week(due_week(spec, utcnow()))  # also catches up if the machine was off; the dedupe key makes this harmless
+            at = next_run(spec, utcnow())
             logging.info("next run at %s UTC", at)
             while (left := (at - utcnow()).total_seconds()) > 0:
+                if again := queue.second_chance():
+                    logging.info("%s failed job(s) get one more attempt", again)
                 time.sleep(min(left, 300))
-            start_week(last_complete_week())
     elif a.cmd == "results":
         print(json.dumps(dict(views.everything()), default=str))
     elif a.cmd == "page":

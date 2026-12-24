@@ -22,7 +22,7 @@ from .contracts import AnalysisBody, BuildResult, GapBody, Plain
 from .db import Analysis, Build, Gap, Paper, Search, printable, session_scope
 from .llm.client import ModelUnavailable, ask, get_provider
 from .sources import everywhere
-from .sources.feeds import parse_arxiv
+from .sources.feeds import names, parse_arxiv
 from .sources.fetch import get
 from .sources.fulltext import NotOpen, fetch_fulltext
 from .weeks import parse_week
@@ -107,12 +107,21 @@ def picks(week: str, stream: str) -> list[int]:
         return list(s.scalars(select(Paper.id).where(Paper.week == week, Paper.stream == stream, Paper.selected > 0).order_by(Paper.selected)))
 
 
+def _new(papers: list[dict], week: str) -> list[dict]:
+    """Without the papers that had their turn in another week. Votes that come a week later, or a journal version, do not make an old paper new."""
+    with session_scope() as s:
+        had = s.execute(select(Paper.arxiv_id, Paper.title).outerjoin(Analysis).where(Paper.week != week, (Paper.selected > 0) | Analysis.paper_id.is_not(None))).all()
+    known = {n for i, title in had for n in names({"arxiv_id": i, "title": title})}
+    return [p for p in papers if known.isdisjoint(names(p))]
+
+
 def choose(week: str, stream: str, again: bool = False) -> list[int]:
     """Search everywhere, pick the best papers and store them. A week that has its picks keeps them and costs nothing, unless `again` is set."""
     if (done := picks(week, stream)) and not again:
         return done
     top_n = get_settings().top_n
     papers, sources = everywhere.collect(week, stream)
+    papers = _new(papers, week)
     if len(papers) < top_n:
         raise RuntimeError(f"only {len(papers)} candidates for {stream} in {week}")
     try:
@@ -386,6 +395,10 @@ def write_draft(model, body: dict, result: dict) -> str:
     return draft
 
 
+class NoProgram(RuntimeError):
+    """Three programs in a row did not work. Asking for nine more would cost a lot and hardly ever help."""
+
+
 def do_pilot(payload: dict) -> None:
     with session_scope() as s:
         g = s.get(Gap, payload["gap_id"])
@@ -396,7 +409,7 @@ def do_pilot(payload: dict) -> None:
         code, result, log = write_and_run(model, "Run a first pilot of this study. `claim` is the first hypothesis; `differences` lists what the "
                                                  f"pilot leaves out compared with the full design.\n<paper>{_data(g.body)}</paper>")
         if result is None:
-            raise RuntimeError(f"the pilot script never ran cleanly: {log[-600:]}")
+            raise NoProgram(f"the pilot script never ran cleanly: {log[-600:]}")
         g.study = {"result": result, "code": code, "author": getattr(model, "code_name", model.name)}
         with session_scope() as s:
             s.merge(g)

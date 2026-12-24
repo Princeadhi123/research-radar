@@ -44,6 +44,8 @@ def get(url: str, params: dict | None = None, tries: int = 4, timeout: float = 3
             wait = float(r.headers.get("retry-after", 0) or 0) if r.headers.get("retry-after", "").isdigit() else 0
         except httpx.TransportError as e:
             last, wait = e, 0
+        if wait > 300:
+            break  # "come back tomorrow": asking again now would only be rude
         if attempt < tries - 1:
             time.sleep(min(30, max(wait, 1.5 * 2 ** attempt + random.random())))
     raise last  # type: ignore[misc]

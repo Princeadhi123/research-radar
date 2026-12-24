@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import datetime as dt
 import re
+import time
 import xml.etree.ElementTree as ET
 
 from ..weeks import parse_week
@@ -19,14 +20,19 @@ def _clean(s: str | None) -> str:
     return " ".join((s or "").split())
 
 
+def web_only(links: dict) -> dict:
+    """Only real web addresses: these come from catalogues where anybody can write, and they end up in links that people click."""
+    return {k: v for k, v in links.items() if isinstance(v, str) and re.match(r"https?://", v, re.I)}
+
+
 def _shape(arxiv_id: str, title: str, abstract: str, authors: list[str], published: str, **signals) -> dict:
     arxiv_id, title, abstract = re.sub(r"v\d+$", "", arxiv_id), (title or "")[:500], (abstract or "")[:6000]
     code = signals.pop("code_url", None) or next(iter(_CODE.findall(abstract or "")), None)
     return {
         "arxiv_id": arxiv_id, "title": _clean(title), "abstract": _clean(abstract), "authors": authors[:30],
         "published": published[:10],
-        "links": {k: v for k, v in {"abs": f"https://arxiv.org/abs/{arxiv_id}", "pdf": f"https://arxiv.org/pdf/{arxiv_id}",
-                                    "code": (code or "").rstrip(".") or None, "project": signals.pop("project", None)}.items() if v},
+        "links": web_only({"abs": f"https://arxiv.org/abs/{arxiv_id}", "pdf": f"https://arxiv.org/pdf/{arxiv_id}",
+                           "code": (code or "").rstrip("."), "project": signals.pop("project", None)}),
         "signals": signals,
     }
 
@@ -62,22 +68,34 @@ def parse_arxiv(xml: str) -> list[dict]:
     return out
 
 
-def arxiv_education_week(week: str) -> list[dict]:
-    start, end = parse_week(week)
-    titles = " OR ".join(f"ti:{t}" for t in EDU_TITLE)
-    span = f"submittedDate:[{start:%Y%m%d}0000 TO {end:%Y%m%d}2359]"
-    out, page = [], 100
-    for offset in range(0, 1000, page):
-        batch = parse_arxiv(get("https://export.arxiv.org/api/query", {
-            "search_query": f"({titles}) AND {span}", "start": offset, "max_results": page,
-            "sortBy": "submittedDate", "sortOrder": "descending"}).text)
+def arxiv_list(query: str, page: int, limit: int, order: str, timeout: float = 30.0) -> list[dict]:
+    """Every entry of a search. Now and then arXiv answers with an empty or a short page although there is more, and says no word about it.
+    Its own count shows that, so we ask again, and rather fail than go on with half a week."""
+    out = []
+    for start in range(0, limit, page):
+        for attempt in range(4):
+            xml = get("https://export.arxiv.org/api/query", {"search_query": query, "start": start, "max_results": page, "sortBy": "submittedDate", "sortOrder": order}, tries=8, timeout=timeout).text  # it is often overloaded for a minute or two
+            batch, count = parse_arxiv(xml), re.search(r"totalResults[^>]*>\s*(\d+)\s*<", xml)
+            total = int(count[1]) if count else start + len(batch) + (len(batch) == page)
+            if total and len(batch) >= min(page, total - start):
+                break
+            time.sleep(3 * 2 ** attempt)
+        else:
+            raise RuntimeError(f"arXiv gave {len(batch)} papers from number {start} on, of {total}")
         out += batch
-        if len(batch) < page:
+        if start + page >= total:
             break
     return out
 
 
-def _names(item: dict) -> list[str]:
+def arxiv_education_week(week: str) -> list[dict]:
+    start, end = parse_week(week)
+    titles = " OR ".join(f"ti:{t}" for t in EDU_TITLE)
+    span = f"submittedDate:[{start:%Y%m%d}0000 TO {end:%Y%m%d}2359]"
+    return arxiv_list(f"({titles}) AND {span}", 100, 1000, "descending")
+
+
+def names(item: dict) -> list[str]:
     """Everything a paper is known by: its id, and its title when that is long enough to be its own."""
     title = re.sub(r"[^a-z0-9]+", "", item["title"].lower())
     return [item["arxiv_id"]] + ([f"title:{title}"] if len(title) > 24 else [])
@@ -89,7 +107,7 @@ def merge(*lists: list[dict]) -> list[dict]:
     known: dict[str, dict] = {}
     out: list[dict] = []
     for item in (i for lst in lists for i in lst):
-        old = next((known[n] for n in _names(item) if n in known), None)
+        old = next((known[n] for n in names(item) if n in known), None)
         if old is None:
             out.append(item)
             old = item
@@ -104,7 +122,7 @@ def merge(*lists: list[dict]) -> list[dict]:
                     old["signals"][k] = list(dict.fromkeys(cur + v))
                 else:
                     old["signals"][k] = max(cur, v) if type(v) is int and type(cur) is int else (cur or v)
-        for n in _names(item) + _names(old):
+        for n in names(item) + names(old):
             known[n] = old
     return out
 

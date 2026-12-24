@@ -13,7 +13,8 @@ const TEST = [
 const TROUBLE = [
   ['A source does not answer', 'The week goes on without it, and the week\u2019s page says which one is missing. Only arXiv is a must: without it, the search is tried again.'],
   ['A program does not work', 'The AI gets the error message and corrects the program. It has three tries.'],
-  ['A job fails', 'It is tried up to four times. After that the other papers go on without it.'],
+  ['A job fails', 'It is tried up to four times within about two hours. After that the other papers go on without it. If the search itself failed, it gets one more try a day, for four days.'],
+  ['The AI account refuses', 'The jobs wait and the front page says so. When the account works again, they go on by themselves.'],
   ['The server restarts', 'Everything starts again by itself, and an unfinished job is taken up again.'],
 ];
 
@@ -62,7 +63,7 @@ export async function howPage({ load, show, verdict, pen, VERDICT, count }, newe
   const PART = { yes: 'supports', no: 'contradicts', unclear: 'inconclusive' };
   const agree = r => `${r.plain.parts.filter(x => x.agrees === 'yes').length} of ${r.plain.parts.length} agree`;
   const same = r => { const all = runs(r), n = all.filter(v => v === r.verdict).length; return all.length ? `${n} of ${all.length} runs` : 'Not repeated'; };
-  const said = r => { const all = runs(r), n = all.filter(v => v === r.verdict).length; return !all.length ? 'Not repeated' : n === all.length ? `All ${n} said the same` : `${n} of ${all.length} said the same`; };
+  const said = r => { const all = runs(r), n = all.filter(v => v === r.verdict).length; return !all.length ? 'Not repeated' : n * 2 <= all.length ? `No answer won in ${all.length} runs` : n === all.length ? `All ${n} said the same` : `${n} of ${all.length} said the same`; };
   const told = papers.filter(p => p.build.result.plain), size = p => JSON.stringify(p.build.result.plain.parts).length;
   const example = [...told].sort((a, b) => (b.build.result.verdict === 'partly') - (a.build.result.verdict === 'partly') || size(a) - size(b))[0], x = example?.build.result;
   const byHand = papers.some(p => !p.build.by.includes('('));
@@ -88,8 +89,9 @@ export async function howPage({ load, show, verdict, pen, VERDICT, count }, newe
           h('div', { class: 'sumup' }, h('div', {}, h('p', { class: 'small' }, 'Every run'), marks(runs(x), same(x))), h('div', {}, h('p', { class: 'small' }, 'Published result'), verdict(x.verdict))))),
 
       papers.length > 0 && [h('h3', { class: 'gapup' }, `All ${papers.length} results of ${no.toLowerCase()}`),
-        h('p', { class: 'note' }, 'These are runs of our own test program from step 3, not of the paper\u2019s experiment or of an AI model. It runs 4 times, or 9 if the answers differ, and the answer most runs give is the result. The last marks show why: each one is a claim from the paper, and whether our test agrees with it.'),
-        h('table', { class: 'board' }, h('thead', {}, h('tr', {}, ['Paper', 'Runs of our test', 'Result', 'Claims from the paper', 'Test by'].map(t => h('th', {}, t)))),
+        h('p', { class: 'note' }, h('b', {}, 'Same test, repeated: '), 'each paper gets one test program of our own, in step 3. It runs 4 times, or 9 if the answers differ, and the answer most runs give is the result.'),
+        h('p', { class: 'note' }, h('b', {}, 'Different claims: '), 'a paper says several things. Each mark is one of them, and shows whether that test agrees.'),
+        h('table', { class: 'board' }, h('thead', {}, h('tr', {}, ['Paper', 'Same test, repeated', 'Result', 'Different claims', 'Test by'].map(t => h('th', {}, t)))),
           h('tbody', {}, papers.map(p => { const r = p.build.result; return h('tr', {}, h('td', {}, h('a', { href: `#/${newest}/paper/${p.arxiv_id}` }, p.headline || p.title), h('small', {}, p.stream_name)),
             h('td', { 'data-name': 'Runs' }, marks(runs(r), said(r)), h('small', {}, said(r))),
             h('td', { 'data-name': 'Result' }, verdict(r.verdict)), h('td', { 'data-name': 'Claims' }, r.plain ? [marks(r.plain.parts.map(q => PART[q.agrees]), agree(r)), h('small', {}, agree(r))] : ''), h('td', { 'data-name': 'Test by' }, model(p.build.by), !p.build.by.includes('(') && h('small', {}, 'handed in'))); }))),

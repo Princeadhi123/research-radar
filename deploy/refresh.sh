@@ -14,3 +14,4 @@ if ! { sudo docker compose pull -q db proxy && sudo docker compose build -q --pu
   up; exit 1
 fi
 sudo docker image prune -f >/dev/null
+sudo docker builder prune -af --max-used-space 5GB >/dev/null || true

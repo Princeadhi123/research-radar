@@ -19,8 +19,8 @@ from . import __version__, login, queue, views
 from .config import ROOT, get_settings
 from .db import utcnow
 from .llm.client import ModelUnavailable, get_provider
-from .pipeline import start_week
-from .weeks import next_run
+from .pipeline import STREAMS, start_week
+from .weeks import due_week, next_run
 
 app = FastAPI(title="Research Radar", version=__version__, docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -73,7 +73,7 @@ def _week(week: str) -> str:
     return week
 
 
-@app.get("/login")
+@app.api_route("/login", methods=["GET", "HEAD"])
 def login_page(request: Request):
     s = get_settings()
     if not s.password_hash or login.is_in(request.cookies.get(login.COOKIE, ""), s.password_hash, s.session_key):
@@ -140,7 +140,7 @@ def gap(week: str, slug: str, request: Request):
     return _document(request, make)
 
 
-@app.get("/api/health")
+@app.api_route("/api/health", methods=["GET", "HEAD"])
 def health():
     return {"ok": True, "version": __version__}
 
@@ -155,7 +155,12 @@ def status(request: Request):
             models = {"reads": m.name, "codes": getattr(m, "code_name", m.name)}
         except ModelUnavailable:
             models = None
-        return {"jobs": queue.counts(), "models": models, "next_run": next_run(s.schedule_utc, utcnow()).isoformat() + "Z" if s.behind_proxy else None}  # only the server has a clock
+        out = {"jobs": queue.counts(), "models": models, "next_run": None, "due": None}
+        if s.behind_proxy:  # only the server has a clock
+            now, at = utcnow(), next_run(s.schedule_utc, utcnow())
+            due = due_week(s.schedule_utc, now)
+            out |= {"next_run": at.isoformat() + "Z", "due": {"week": due, "fields": views.fields_with_picks(due), "of": len(STREAMS), "hours": int((now - at).total_seconds() // 3600) + 168}}
+        return out
     return _document(request, make)
 
 

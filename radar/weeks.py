@@ -21,6 +21,11 @@ def parse_week(week: str) -> tuple[dt.date, dt.date]:
     return start, start + dt.timedelta(days=6)
 
 
+def due_week(spec: str, now: dt.datetime) -> str:
+    """The week that the latest run was for. A restart on Tuesday night, before the run, must not start the new week early."""
+    return last_complete_week((next_run(spec, now) - dt.timedelta(days=7)).date())
+
+
 def next_run(spec: str, now: dt.datetime) -> dt.datetime:
     """'TUE 05:00' -> the next Tuesday 05:00 UTC strictly after `now`."""
     day, clock = spec.split()

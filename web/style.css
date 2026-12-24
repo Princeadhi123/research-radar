@@ -175,6 +175,7 @@ pre { overflow: auto; max-height: 30rem; background: var(--wash); padding: 1rem;
 .draft { border: 1px solid var(--line); padding: clamp(1.1rem, 3vw, 2.4rem); background: var(--sheet); }
 .draft h2 { font-size: 1.7rem; } .draft h3 { font-size: 1.25rem; margin-top: 1.6rem; } .draft table { margin-bottom: 1rem; }
 .note { font: .95rem/1.5 var(--ui); color: var(--soft); }
+.notice { font: 1rem/1.5 var(--ui); max-width: 75ch; background: var(--page); border: 1.5px solid var(--axis); border-radius: 6px; padding: .8rem 1.1rem; margin-bottom: 1.6rem; } .notice.wrong { border-color: var(--red); }
 .empty { padding: 5rem 0; }
 footer { margin-top: 4.5rem; border-top: 1px solid var(--line); padding: 1.4rem 0 2.5rem; font: .88rem/1.5 var(--ui); color: var(--soft); }
 

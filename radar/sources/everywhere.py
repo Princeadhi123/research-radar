@@ -64,7 +64,7 @@ def row(title: str, abstract: str, authors: list[str], published: str, *, doi: s
     if re.fullmatch(r"\d{4}\.\d{4,5}", pid):
         links |= {"abs": f"https://arxiv.org/abs/{pid}", "pdf": f"https://arxiv.org/pdf/{pid}"}
     return {"arxiv_id": pid, "title": title, "abstract": abstract, "authors": [_plain(a) for a in authors if a][:30], "published": (published or "")[:10].replace("-00", "-01"),
-            "links": {k: v for k, v in links.items() if v}, "signals": {"upvotes": 0, "stars": 0, "comments": 0, "venue": _plain(venue)[:120], "reviewed": reviewed}}
+            "links": feeds.web_only(links), "signals": {"upvotes": 0, "stars": 0, "comments": 0, "venue": _plain(venue)[:120], "reviewed": reviewed}}
 
 
 # ---------------------------------------------------------------- the sources
@@ -73,14 +73,7 @@ def arxiv(week, stream):
         return feeds.arxiv_education_week(week)
     a, b = parse_week(week)
     query = f"({' OR '.join(f'cat:{c}' for c in AI_CATS)}) AND submittedDate:[{a:%Y%m%d}0000 TO {b:%Y%m%d}2359]"
-    out, page = [], 1000
-    for start in range(0, 12000, page):
-        batch = feeds.parse_arxiv(get("https://export.arxiv.org/api/query", {"search_query": query, "start": start, "max_results": page,
-                                      "sortBy": "submittedDate", "sortOrder": "ascending"}, timeout=90).text)
-        out += batch
-        if len(batch) < page:
-            break
-    return out
+    return feeds.arxiv_list(query, 1000, 12000, "ascending", timeout=90)
 
 
 def hugging_face(week, stream):
@@ -310,8 +303,9 @@ def collect(week: str, stream: str) -> tuple[list[dict], list[dict]]:
             return name, [], "it allowed us no more requests" if "429" in str(e) else "it did not answer"
 
     names = [n for n in SOURCES if ONLY.get(n, stream) == stream]
+    first = ask("arxiv")  # before the others: if it fails, the whole search is repeated later, and that should not use up what the others allow us in a day
     with ThreadPoolExecutor(len(names)) as pool:
-        answers = list(pool.map(ask, names))
+        answers = [first, *pool.map(ask, [n for n in names if n != "arxiv"])]
     found, points, report = [], {}, []
     for name, rows, problem in answers:
         if name == "hackernews":

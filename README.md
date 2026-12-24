@@ -209,7 +209,8 @@ With it you accept their [terms](https://letsencrypt.org/repository/), and the a
 
 - `cd ~/research-radar && sudo docker compose run --rm web status` shows what is done, and `sudo docker compose logs readers builders` what happened.
 - A backup goes to `~/backups` every night and stays for 14 days. `deploy/backup.sh` says how to put one back. Copy one elsewhere now and then: if the server is lost, these are too.
-- A failed job is tried four times. After that the other papers go on without it.
+- A failed job is tried four times within about two hours. After that the other papers go on without it. A failed search gets one more try a day, for four days.
+- If the AI account refuses, for example because its credit has ended, the jobs wait and the front page says so. They go on by themselves when it works again.
 
 ## Refresh the results page
 

@@ -53,8 +53,15 @@ fi
 
 echo "== 6. Start"
 sudo docker compose up -d --wait --wait-timeout 180 web proxy
+# The proxy keeps the settings file it started with, and an update puts a new file in its place. Hand it over, if it is sound.
+sum() { sha256sum | cut -d' ' -f1; }
+if [ "$(sudo docker compose exec -T proxy cat /etc/nginx/conf.d/default.conf </dev/null | sum)" != "$(sum < deploy/nginx.conf)" ]; then
+  sudo docker compose run --rm --no-deps -T proxy nginx -t -q </dev/null
+  sudo docker compose up -d --wait --no-deps --force-recreate proxy
+fi
 sudo docker compose up -d
 sudo docker image prune -f >/dev/null
+sudo docker builder prune -af --max-used-space 5GB >/dev/null || true   # every update leaves some behind; in a year that would fill the disk
 
 echo "== 7. A backup every night, kept for 14 days"
 mkdir -p ~/backups

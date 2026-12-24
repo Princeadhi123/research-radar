@@ -63,7 +63,7 @@ def attempt(who: str, password: str, stored: str) -> str:
         if len(times) >= TRIES:
             return "blocked"
         _wrong[who] = times + [now]  # counted before the slow check, so guesses sent at the same moment count too
-    if not _matches(password[:200], stored):
+    if not _matches(password, stored):
         return "wrong"
     with _lock:
         _wrong.pop(who, None)

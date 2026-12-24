@@ -12,6 +12,7 @@ x-app: &app
   security_opt: &sealed ["no-new-privileges:true"]
   cap_drop: [ALL]
   mem_limit: 512m
+  pids_limit: 512
   logging: &logging { driver: json-file, options: { max-size: 10m, max-file: "3" } }
 
 services:
@@ -57,6 +58,7 @@ services:
   schedule:            # exactly one; asking twice is harmless anyway
     <<: *app
     command: ["schedule"]
+    environment: { <<: *env, SNOWFLAKE_TOKEN: not-given-to-the-clock }   # it only fills the job list
     depends_on: { db: { condition: service_healthy }, web: { condition: service_healthy } }
 
   readers:             # finding, reading, gap search: scale these freely

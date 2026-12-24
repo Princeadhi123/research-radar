@@ -13,14 +13,17 @@ from sqlalchemy.exc import IntegrityError
 from .db import Job, printable, session_scope, utcnow
 
 LEASE = dt.timedelta(minutes=5)
+WAITS = (60, 15 * 60, 2 * 3600)  # seconds before the next attempt: long enough for a source or the model to come back
 
 
 def enqueue(kind: str, payload: dict, key: str, priority: int = 0, url: str | None = None) -> bool:
     """True if this created the job, False if it already existed."""
     try:
         with session_scope(url) as s:
+            if s.scalar(select(Job.id).where(Job.dedupe_key == f"{kind}:{key}")):
+                return False
             s.add(Job(kind=kind, payload=payload, dedupe_key=f"{kind}:{key}", priority=priority))
-        return True
+        return True  # if two ask at the same moment, the database refuses the second
     except IntegrityError:
         return False
 
@@ -76,17 +79,35 @@ def finish(job: Job, url: str | None = None) -> bool:
     return _set(job, url, status="done", error="", leased_until=None, finished_at=utcnow())
 
 
-def fail(job: Job, error: str, url: str | None = None) -> bool:
+def fail(job: Job, error: str, url: str | None = None, final: bool = False) -> bool:
     error = printable(error)
-    if job.attempts >= job.max_attempts:
+    if final or job.attempts >= job.max_attempts:
         return _set(job, url, status="failed", error=error[:4000], leased_until=None, finished_at=utcnow())
-    wait = min(3600, 30 * 2 ** (job.attempts - 1)) * (0.75 + random.random() / 2)
+    wait = WAITS[min(job.attempts, len(WAITS)) - 1] * (0.75 + random.random() / 2)
     return _set(job, url, status="queued", error=error[:4000], leased_until=None, run_after=utcnow() + dt.timedelta(seconds=wait))
 
 
 def block(job: Job, reason: str, url: str | None = None) -> bool:
     """Something a person has to set up (a model, Docker). Does not use up an attempt."""
     return _set(job, url, status="blocked", error=printable(reason)[:4000], leased_until=None, attempts=Job.attempts - 1)
+
+
+def hand_back(job: Job, url: str | None = None) -> bool:
+    """This worker has to stop now. Somebody else can start at once, and the attempt does not count."""
+    return _set(job, url, status="queued", leased_until=None, run_after=utcnow(), attempts=Job.attempts - 1)
+
+
+def second_chance(kinds: tuple[str, ...] = ("discover", "gaps"), url: str | None = None) -> int:
+    """When one of these fails for good, a whole field goes without papers or questions. So it gets one more attempt a day, for four days."""
+    now = utcnow()
+    with session_scope(url) as s:
+        return s.execute(update(Job).where(Job.status == "failed", Job.kind.in_(kinds), Job.finished_at < now - dt.timedelta(hours=20), Job.created_at > now - dt.timedelta(days=4, hours=12))
+                         .values(status="queued", attempts=Job.max_attempts - 1, run_after=now, finished_at=None).execution_options(synchronize_session=False)).rowcount
+
+
+def has_blocked(kinds: list[str], url: str | None = None) -> bool:
+    with session_scope(url) as s:
+        return s.scalar(select(Job.id).where(Job.status == "blocked", Job.kind.in_(kinds)).limit(1)) is not None
 
 
 def release_blocked(kinds: list[str], url: str | None = None) -> int:

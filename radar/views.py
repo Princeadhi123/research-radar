@@ -59,6 +59,11 @@ def _gap_card(g: Gap, papers: list[Paper] = ()) -> dict:
             "verdict": g.study["result"]["verdict"] if g.study else None} | _why(g.study["result"] if g.study else None)
 
 
+def fields_with_picks(week_name: str) -> int:
+    with session_scope() as s:
+        return len(set(s.scalars(select(Paper.stream).where(Paper.week == week_name, Paper.selected > 0))))
+
+
 def index() -> dict:
     with session_scope() as s:
         weeks = list(s.scalars(select(Paper.week).where(Paper.selected > 0).distinct().order_by(Paper.week.desc())))

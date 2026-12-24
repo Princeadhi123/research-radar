@@ -616,3 +616,78 @@ def test_a_fresh_copy_makes_its_own_data_folder(tmp_path):
     with engine.connect():
         assert (tmp_path / "data").is_dir()
     engine.dispose()
+
+
+def test_a_refused_search_waits_and_goes_on_when_the_account_works_again(db, monkeypatch):
+    """The key ended during the search on Tuesday. Before, that field stayed stuck for ever, even with a new key."""
+    from radar import worker
+    from radar.llm.client import ModelUnavailable
+
+    class Refuses(FakeModel):
+        def complete(self, *a, **k):
+            raise ModelUnavailable("Snowflake refused")
+    searches = []
+    monkeypatch.setattr(sandbox, "available", lambda s=None: "not in this test")
+    monkeypatch.setattr(pipeline.everywhere, "collect", lambda w, s: searches.append(s) or fake_collect(w, s))
+    monkeypatch.setattr(pipeline, "fetch_fulltext", lambda *a: "A gains 3% (2 to 4), B 1.")
+    for m in (pipeline, worker):
+        monkeypatch.setattr(m, "get_provider", Refuses)
+    pipeline.start_week("2026-W51")
+    work(2, until_empty=True, poll=0.02)
+    assert queue.counts() == {"discover": {"blocked": 2}} and len(searches) == 2
+    assert worker.release_ready() == 0 and queue.counts() == {"discover": {"blocked": 2}}    # still refused: no new search every five minutes
+    for m in (pipeline, worker):
+        monkeypatch.setattr(m, "get_provider", FakeModel)
+    assert worker.release_ready() == 2
+    work(2, until_empty=True, poll=0.02)
+    assert queue.counts()["discover"] == {"done": 2}
+
+
+def test_one_refused_paper_does_not_wait_for_ever(db, monkeypatch):
+    from radar import worker
+    from radar.llm.client import ModelUnavailable
+    monkeypatch.setattr(worker, "get_provider", FakeModel)               # the account answers other questions
+    queue.enqueue("a", {}, "k")
+    def refuse(p):
+        raise ModelUnavailable("refused")
+    assert worker.run_job(queue.claim("w"), {"a": refuse}) == "failed"
+
+
+def test_a_pilot_without_a_working_program_stops_after_three(db, monkeypatch):
+    from radar import worker
+    queue.enqueue("pilot", {}, "k")
+    def never(p):
+        raise pipeline.NoProgram("no")
+    worker.run_job(queue.claim("w"), {"pilot": never})
+    assert queue.counts() == {"pilot": {"failed": 1}}
+
+
+def test_a_paper_has_its_turn_only_once(week):
+    from radar.db import Paper, session_scope
+    from sqlalchemy import update
+    title = "A tutor that knows when to stay silent in class"
+    with session_scope() as s:
+        s.execute(update(Paper).where(Paper.arxiv_id == "2612.00002").values(title=title))
+    old = fake_collect("2026-W51", "general")[0]
+    again = [old[0], {**old[1], "arxiv_id": "doi-10-1-x", "title": title.upper()}, {**old[4], "arxiv_id": "2612.77777", "title": "Something new"}]
+    assert [p["title"] for p in pipeline._new(again, "2026-W52")] == ["Something new"]
+    assert len(pipeline._new(again, "2026-W51")) == 3                    # the same week may be picked again
+
+
+def test_the_site_can_say_that_a_week_is_missing(week, monkeypatch):
+    from radar import api
+    monkeypatch.setenv("RADAR_BEHIND_PROXY", "1")
+    for now, name, fields in ((dt.datetime(2026, 12, 24, 9), "2026-W51", 2), (dt.datetime(2026, 12, 29, 8), "2026-W52", 0)):
+        monkeypatch.setattr(api, "utcnow", lambda now=now: now)
+        api._kept.clear()
+        due = TestClient(api.app).get("/api/status").json()["due"]
+        assert (due["week"], due["fields"], due["of"]) == (name, fields, 2)
+    assert due["hours"] == 3
+
+
+def test_the_clock_holds_no_key_and_an_update_hands_over_the_proxy_file():
+    from radar.config import ROOT
+    clock = (ROOT / "docker-compose.yml").read_text("utf-8").split("\n  schedule:")[1].split("\n  web:")[0]
+    assert "SNOWFLAKE_TOKEN: not-given-to-the-clock" in clock
+    setup = (ROOT / "deploy" / "setup.sh").read_text("utf-8")
+    assert "--force-recreate proxy" in setup and "nginx -t" in setup and "builder prune" in setup
